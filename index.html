@@ -1368,7 +1368,7 @@ function createSim(H, cfg) {
   function power(h) {
     const key = h.prof.key; h.powered = true; h.pwT = S.t; h.pwN = 0;
     if (key === 'jehan') { h.prof = Object.assign({}, h.prof, { serve: 120, fh: 160, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); S.domain = { team: h.team, idx: h.idx }; }
-    if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 110, fh: 110, bh: 110, net: 110, speed: 110, slice: 110, drop: 110 });
+    if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 120, fh: 120, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); // (v249: 120, was 110)
     if (key === 'sungye') h.prof = Object.assign({}, h.prof, { speed: 120 });
     H.power && H.power(h, key, !!cfg.net);
   }
@@ -1376,31 +1376,32 @@ function createSim(H, cfg) {
   const domSlow = a => { if (!S.domain || a.team === S.domain.team) return 1; if (S.phase !== 'rally') { S.rally.t0 = undefined; return 1; } if (S.rally.t0 === undefined) S.rally.t0 = S.t; return Math.max(0.3, 1 - 0.015 * Math.max(0, S.t - S.rally.t0)); };
   // Victor's reels: three of five symbols (0 = the 7)
   const REEL_N = 5;
-  function spinReels() { const r = [0, 1, 2].map(() => Math.floor(Math.random() * REEL_N)); return r; }
+  // (v249) the 7 comes up a little more often than the rest (28%, the others 18% each)
+  function spinReels() { const one = () => { const x = Math.random(); return x < 0.28 ? 0 : 1 + Math.min(3, Math.floor((x - 0.28) / 0.18)); }; return [one(), one(), one()]; }
   // a stroke's timing, after Jehan's domain or Victor's reels have had their say: [quality, timing error, reels]
-  // (v247) Victor's Jackpot, reworked - every three of a kind does its own thing:
-  //   7 7 7  JACKPOT       MEGA PERFECT, and a golden ball 25% quicker
-  //   cherries CHERRY BOMB MEGA PERFECT, 12% quicker
+  // (v247) Victor's Jackpot, reworked - every three of a kind does its own thing (v249: all of it stronger):
+  //   7 7 7  JACKPOT       MEGA PERFECT, and a golden ball 35% quicker
+  //   cherries CHERRY BOMB MEGA PERFECT, 20% quicker
   //   bells  RING THE BELL ULTRA PERFECT, and his stamina back to full
-  //   stars  LUCKY STREAK  ULTRA PERFECT, and his next 3 shots never worse than PERFECT
-  //   diamonds DIAMOND     ULTRA PERFECT, and +20 to every rating for his next 6 shots
-  //   a pair: one step better, never worse than PERFECT.  No match: a lucky coin - the 5th makes the next spin a JACKPOT
+  //   stars  LUCKY STREAK  ULTRA PERFECT, and his next 5 shots never worse than PERFECT
+  //   diamonds DIAMOND     ULTRA PERFECT, and +30 to every rating for his next 8 shots
+  //   a pair: one step better (never worse than PERFECT), 6% quicker.  No match: a lucky coin - the 3rd makes the next spin a JACKPOT
   //   reels sent on: [a, b, c, coins after this spin]
   function powerQ(h, q, e, w0) {
     if (!h.powered || !isMe(h)) return [q, e, null];
     const key = h.prof.key, worse = q === 'good' || q === 'ok' || q === 'bad', sg = Math.sign(e || 1), atLeast = () => worse ? ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0)] : [q, e];
     if (key === 'jehan' && worse) return ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0), null];
     if (key !== 'victor') return [q, e, null];
-    let r = spinReels(); if ((h.vicCoins || 0) >= 5) { r = [0, 0, 0]; h.vicCoins = 0; }
+    let r = spinReels(); if ((h.vicCoins || 0) >= 3) { r = [0, 0, 0]; h.vicCoins = 0; }
     const tri = r[0] === r[1] && r[1] === r[2], pair = !tri && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]), streak = (h.vicStreak || 0) > 0;
     if (streak) h.vicStreak--;
     if (h.vicDia > 0) h.vicDia--;
     let out;
     if (tri) { const sy = r[0];
-      if (sy === 0) { h.vicSp = 1.25; out = ['mega', 0]; } else if (sy === 1) { h.vicSp = 1.12; out = ['mega', 0]; }
-      else { out = ['ultra', sg * Math.min(Math.abs(e), 0.1 * w0)]; if (sy === 2) h.stamina = 1; else if (sy === 3) h.vicStreak = 3; else h.vicDia = 6; } }
-    else if (pair) out = q === 'perfect' ? ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)] : q === 'ultra' || q === 'mega' ? [q, e] : ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0)];
-    else { h.vicCoins = Math.min(5, (h.vicCoins || 0) + 1); out = streak ? atLeast() : [q, e]; }
+      if (sy === 0) { h.vicSp = 1.35; out = ['mega', 0]; } else if (sy === 1) { h.vicSp = 1.2; out = ['mega', 0]; }
+      else { out = ['ultra', sg * Math.min(Math.abs(e), 0.1 * w0)]; if (sy === 2) h.stamina = 1; else if (sy === 3) h.vicStreak = 5; else h.vicDia = 8; } }
+    else if (pair) { h.vicSp = 1.06; out = q === 'perfect' ? ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)] : q === 'ultra' || q === 'mega' ? [q, e] : ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0)]; }
+    else { h.vicCoins = Math.min(3, (h.vicCoins || 0) + 1); out = streak ? atLeast() : [q, e]; }
     return [out[0], out[1], [r[0], r[1], r[2], h.vicCoins || 0]];
   }
   function summon() {
@@ -1786,7 +1787,7 @@ function createSim(H, cfg) {
     edwin: { name: 'Shadow Titan', desc: 'At 80% stamina he summons the Shadow Titan, a giant of smoke and fire that stands beside him for the rest of the match: his eyes turn red and he plays at 150 at everything (movement 110).' },
     sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): a little more reach, movement 120, and every other rating goes up 5 each time he hits the ball, up to 170.' },
     jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.5% for every second of the rally.' },
-    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 110 at everything, and every shot spins three reels. 777 JACKPOT: MEGA PERFECT and a golden ball 25% quicker. Cherries: MEGA PERFECT, 12% quicker. Bells: ULTRA and full stamina. Stars: ULTRA and his next 3 shots PERFECT+. Diamonds: ULTRA and +20 to everything for 6 shots. A pair: one step better (PERFECT or better). No match: a lucky coin - the 5th makes the next spin a JACKPOT.' },
+    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 120 at everything, and every shot spins three reels (7s come up most). 777 JACKPOT: MEGA PERFECT and a golden ball 35% quicker. Cherries: MEGA PERFECT, 20% quicker. Bells: ULTRA and full stamina. Stars: ULTRA and his next 5 shots PERFECT+. Diamonds: ULTRA and +30 to everything for 8 shots. A pair: one step better (PERFECT or better), 6% quicker. No match: a lucky coin - the 3rd makes the next spin a JACKPOT.' },
     saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 75 at everything - for the rest of the match: 2 v 1.' },
     med: { name: 'Deep wall', desc: 'From 2 m or more behind the baseline his forehand and backhand both play at 118, and his returns of serve are never worse than GOOD.' },
   };
@@ -1803,7 +1804,7 @@ function createSim(H, cfg) {
     let v = h.prof[kind]; if (!isMe(h)) return v;
     const st = h.stamina, key = h.prof.key;
     if (key === 'sungye' && h.powered && kind !== 'speed') v = Math.min(170, v + 5 * (h.pwN || 0)); // (v246: Breaking Point)
-    if (key === 'victor' && h.vicDia > 0) v += 20; // (v247: DIAMOND)
+    if (key === 'victor' && h.vicDia > 0) v += 30; // (v247: DIAMOND; v249: +30)
     if (key === 'fed' && kind === 'net' && st <= 0.5) v = Math.max(v, 115);
     if (key === 'sin' && (kind === 'fh' || kind === 'bh') && st <= 0.4) v += 8;
     if (key === 'alc' && kind === 'fh') v = ALC_FH[(h.alcN || 0) % 3];
@@ -4039,18 +4040,18 @@ function hitSoundOf(info) {
 let callTimer = 0, toastTimer = 0, qualTimer = 0, roTimer = 0;
 // (v246) Victor's reels: three little windows spin and land, a beat apart, then say what it was worth
 // (v247) every three of a kind has its own name and power; a row of lucky coins fills on every miss
-const REEL_SYM = ['7', '🍒', '🔔', '★', '♦'], REEL_WIN = ['JACKPOT · MEGA · GOLDEN BALL', 'CHERRY BOMB · MEGA', 'RING THE BELL · ULTRA · STAMINA FULL', 'LUCKY STREAK · ULTRA · 3 PERFECT', 'DIAMOND · ULTRA · +20 FOR 6 SHOTS'];
+const REEL_SYM = ['7', '🍒', '🔔', '★', '♦'], REEL_WIN = ['JACKPOT · MEGA · GOLDEN BALL', 'CHERRY BOMB · MEGA', 'RING THE BELL · ULTRA · STAMINA FULL', 'LUCKY STREAK · ULTRA · 5 PERFECT', 'DIAMOND · ULTRA · +30 FOR 8 SHOTS'];
 let reelT = null;
 function reelHud(r, who) {
   const el = $('reelHud'); if (!el) return; clearTimeout(reelT); const cells = el.querySelectorAll('i'), lab = el.querySelector('b'), coins = el.querySelector('.rcoins');
   if (!r) { el.classList.remove('on', 'win', 'jack', 'tri'); goldBall(false); return; }
   const tri = r[0] === r[1] && r[1] === r[2], pair = !tri && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]), nc = r[3] || 0;
   el.classList.remove('win', 'jack', 'tri'); el.classList.add('on'); lab.textContent = (who === 1 ? 'THEIR SPIN' : 'SPIN') + '…';
-  if (coins) coins.innerHTML = [0, 1, 2, 3, 4].map(k => `<s class="${k < nc ? 'on' : ''}"></s>`).join('');
+  if (coins) coins.innerHTML = [0, 1, 2].map(k => `<s class="${k < nc ? 'on' : ''}"></s>`).join('');
   cells.forEach(c => { c.classList.add('spin'); c.textContent = REEL_SYM[Math.floor(Math.random() * 5)]; });
   let k = 0; const land = () => { const c = cells[k]; c.classList.remove('spin'); c.textContent = REEL_SYM[r[k]]; c.style.color = r[k] === 0 ? '#e0141c' : r[k] === 3 ? '#e0a000' : r[k] === 4 ? '#1690c8' : ''; try { CUTSYN.tick(1.2); } catch (e) {} k++;
     if (k < 3) reelT = setTimeout(land, 110); else {
-      lab.textContent = tri ? REEL_WIN[r[0]] : pair ? 'PAIR · PERFECT+' : nc >= 5 ? 'NEXT SPIN: JACKPOT!' : `NO MATCH · LUCKY COIN ${nc}/5`;
+      lab.textContent = tri ? REEL_WIN[r[0]] : pair ? 'PAIR · PERFECT+' : nc >= 3 ? 'NEXT SPIN: JACKPOT!' : `NO MATCH · LUCKY COIN ${nc}/3`;
       if (tri || pair) el.classList.add(tri ? (r[0] === 0 ? 'jack' : 'tri') : 'win'); if (tri) try { CUTSYN.ding(r[0] === 0 ? 1.5 : 1.25); if (r[0] === 0) CUTSYN.coins(8); } catch (e) {}
       reelT = setTimeout(() => el.classList.remove('on'), tri ? 1700 : 1100); } };
   reelT = setTimeout(land, 160);
@@ -4466,7 +4467,7 @@ const CUTA = (() => {
       if (!on || restored || !Mo || !Mo.legL) return;
       if (h === a || h === me) { Mo.neck.rotation.set(0, 0, 0); Mo.headG.rotation.set(0, 0, 0); }
       // (v248) running and walking like people - not the match's tennis footwork
-      if (h === a && kneel < 0.999 && shot <= 4) FXK.walk(Mo, h, wdt, 1 - kneel);
+      if (h === a && kneel < 0.999 && (shot <= 4 || shot >= 13)) FXK.walk(Mo, h, wdt, 1 - kneel);
       if (h === me && (shot <= 6 || shot >= 13)) FXK.walk(Mo, h, wdt, 1, false);
       if (h === a) {
         const k = kneel;
@@ -4536,8 +4537,9 @@ const CUTA = (() => {
         if (shot >= 5 && shot <= 12) { uA = uK; vAu = 0; kneel = 1; }
         if (shot === 5) { const k = Math.min(1, (t - 6.6) / 0.85), e = 1 - Math.pow(1 - k, 2); uS = uK - 2.6 + 1.65 * e; vS = k < 1 ? 1.65 * 2 * (1 - k) / 0.85 : 0; }
         if (shot >= 6) { uS = uK - 0.95; vS = 0; }
+        if (shot >= 13) { const w0 = 1.3 * seg(t, 17.1, 18.75), w1 = 1.3 * seg(t + 0.05, 17.1, 18.75); uS += w0; vS = (w1 - w0) / 0.05; } // (v249: the two of them walk forward together)
         // after the burst he stands behind Saayan
-        let offA2 = offA; if (shot >= 13) { uA = uS - 1.15; offA2 = -0.65; vAu = 0; kneel = 0; tired = 0; a.slump = 0; }
+        let offA2 = offA; if (shot >= 13) { uA = uS - 1.15; offA2 = -0.65; vAu = vS; kneel = 0; tired = 0; a.slump = 0; }
         moveTo(me, uS, 0, vS, 0); moveTo(a, uA, offA2, vAu, vOff);
         if (cutNow) warp();
         face(0, 1, cutNow); face(2, shot >= 7 && shot <= 12 ? -1 : 1, cutNow);
@@ -4611,7 +4613,7 @@ const CUTA = (() => {
       }
       else if ((shot === 10 || shot === 11) && M0) { M0.root.updateMatrixWorld(true); M0.chest.localToWorld(T.set(0, 0.12, 0.32)); M0.chest.localToWorld(P.set(0.38, 0.22, 1.05)); }
       else if (shot === 12) { const k = seg(t, 15.6, 17.0); W(uK - 3.6 + 0.6 * k, 2.3, 0.5 + 0.2 * k, P); W(uK - 0.3, 0, 0.95, T); }
-      else if (shot === 13) { const k = seg(t, 17.0, 18.8); W(uS + 2.9 - 0.3 * k, 0.55, 0.32 + 0.1 * k, P); W(uS - 0.5, 0.2, 1.7, T); roll = 0.03; }
+      else if (shot === 13) { const k = seg(t, 17.0, 18.8); W(uS + 2.9 - 0.75 * k, 0.55, 0.32 + 0.1 * k, P); W(uS - 0.5, 0.2, 1.7, T); roll = 0.03; }
       if (shake > 0) { const s = shake * 0.3; P.x += (Math.random() - 0.5) * s; P.y += (Math.random() - 0.5) * s; P.z += (Math.random() - 0.5) * s; }
       camera.position.copy(P); camera.lookAt(T); if (roll) camera.rotateZ(roll);
     },
@@ -4820,7 +4822,7 @@ const TITAN = (() => {
 const CUTE = (() => {
   const D = 31.1, $c = () => $('cut');
   let on = false, t = 0, E = null, SG = null, built = false, ball = null, halo = null, phone = null, shock = null, keepE = null, keepTS = 1, keepInc = null, keepPl = null, sav = null, shot = -1;
-  let punchT = -1, lit = null, fogS = null, fovK = null, flashT = -1, flashC = '#fff', shake = 0, typed = '', kneel = 0, phoneK = 0, look = 0, restored = false, hitDone = {}, frozenB = null, oppVis = true, hb = 0, rumble = null, pst = '';
+  let wdtE = 0, punchT = -1, lit = null, fogS = null, fovK = null, flashT = -1, flashC = '#fff', shake = 0, typed = '', kneel = 0, phoneK = 0, look = 0, restored = false, hitDone = {}, frozenB = null, oppVis = true, hb = 0, rumble = null, pst = '';
   const tmp = new THREE.Vector3(), P = new THREE.Vector3(), T = new THREE.Vector3(), V2 = new THREE.Vector3(), BP = new THREE.Vector3();
   const q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'XZY'), RED = new THREE.Color(0xff2a10), NIGHT = new THREE.Color(0x160406);
   const sm = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), seg = (x, a0, a1) => sm((x - a0) / (a1 - a0));
@@ -4980,6 +4982,7 @@ const CUTE = (() => {
       }
       // (v247) standing properly once he's up - not the ready crouch with his free hand at the racket
       if (t > 9.8 && kneel < 0.999) FXK.stand(Mo, (1 - kneel) * seg(t, 9.8, 10.5), true, true);
+      if (t > 27.8 && t < 29.25) FXK.walk(Mo, E, wdtE, seg(t, 27.8, 27.95) * (1 - seg(t, 29.0, 29.2))); // (v249: the walk)
       // the phone held up in front of him, his head down over it
       if (phoneK > 0.001) {
         const Ar = (E.hand || 1) === 1 ? Mo.armL : Mo.armR, sd = Ar === Mo.armL ? 1 : -1;
@@ -5007,6 +5010,7 @@ const CUTE = (() => {
           if (kneel > 0 && E.anim.active && E.anim.s > 0.7) { E.anim.active = false; E.anim.s = 0; }
         } else {
           E.vel.x = E.vel.z = 0; if (SG.anim.active) { SG.anim.active = false; SG.anim.s = 0; }
+          if (t > 27.8) { const e6w = edwinAt(6), w0 = 1.1 * seg(t, 27.85, 29.0), w1 = 1.1 * seg(t + 0.05, 27.85, 29.0); moveTo(E, e6w[0], e6w[1] - w0, 0, -(w1 - w0) / 0.05); } // (v249: Edwin walks at you, the Titan behind him)
           const s0 = sungAt(t), s1 = sungAt(t + 0.05); moveTo(SG, s0[0], s0[1], (s1[0] - s0[0]) / 0.05, (s1[1] - s0[1]) / 0.05);
         }
         if (cutNow && models[HI]) models[HI].rpos = null; if (cutNow && models[3]) models[3].rpos = null;
@@ -5027,12 +5031,14 @@ const CUTE = (() => {
           if (shot === 12 || (shot === 13 && t < 20.2)) { Ar.hand.getWorldPosition(V2); if (Math.random() < 0.95) TITAN.puff(V2.x, V2.y, V2.z, 2, 0.1, 0.9, 0.3); if (Math.random() < 0.7) TITAN.sparkle(V2.x, V2.y, V2.z, 1, 1.2); } }
         else if (phone.visible) phone.visible = false;
         // the darkness: the lights die in three steps, red strobes, the pool spreads
-        C(TPx, TPz, 0, V2); const poolR = shot >= 13 ? (shot === 13 ? 0.3 + 9.5 * seg(t, 19.75, 21.2) : shot <= 15 ? 9.8 : 9.8 - 6.8 * seg(t, 25.6, 27.2)) : 0;
+        const tStep = seg(t, 27.95, 28.5); C(TPx, TPz - 1.1 * tStep, 0, V2); const poolR = shot >= 13 ? (shot === 13 ? 0.3 + 9.5 * seg(t, 19.75, 21.2) : shot <= 15 ? 9.8 : 9.8 - 6.8 * seg(t, 25.6, 27.2)) : 0;
         TITAN.pool(V2.x, V2.z, poolR, shot >= 13 ? 0.96 * (shot === 13 ? 0.75 + 0.25 * Math.abs(Math.sin(t * 23)) : 1) : 0);
         for (const [i, tl] of [[20, 19.9], [21, 20.4], [22, 20.9]]) if (t > tl && !hitDone[i]) { hitDone[i] = 1; thump(1, 46); boom(0.45); flashT = 0; flashC = '#ff2a10'; shake = Math.max(shake, 0.25); }
         if (shot === 13 && Math.random() < 0.8) { const a = Math.random() * 6.28, r = Math.random() * poolR * 0.9; TITAN.puff(V2.x + Math.cos(a) * r, 0.05, V2.z + Math.sin(a) * r, 1, 0.4, 0.8, 0.8); }
         if (shot >= 14) {
-          const riseY = shot === 14 ? -3.55 : shot === 15 ? -3.55 + 3.55 * (1 - Math.pow(1 - seg(t, 23.15, 24.6), 2)) : 0;
+          const riseY = shot === 14 ? -3.55 : shot === 15 ? -3.55 + 3.55 * (1 - Math.pow(1 - seg(t, 23.15, 24.6), 2)) : 0.3 * Math.sin(Math.PI * tStep); // (v249: one huge step after him)
+          if (t > 28.5 && !hitDone.stomp) { hitDone.stomp = 1; boom(1); thump(1, 40); shake = 0.9; punchT = 0; shock.visible = true; shock.userData.t = 0; shock.userData.big = 1; shock.position.set(V2.x, 0.06, V2.z); shock.rotation.set(-Math.PI / 2, 0, 0);
+            for (let k = 0; k < 46; k++) { const a = k / 46 * 6.28; TITAN.puff(V2.x + Math.cos(a) * 1.0, 0.08, V2.z + Math.sin(a) * 1.0, 1, 0.3, 0.7, 1.3); } }
           TITAN.place(V2.x, riseY, V2.z, sz > 0 ? Math.PI : 0, 1); TITAN.show(true);
           TITAN.pose.eyes = shot === 14 ? seg(t, 21.9, 22.4) : 1;
           TITAN.pose.roar = shot === 15 ? seg(t, 24.85, 25.25) : shot === 16 ? 1 - 0.7 * seg(t, 26.2, 27.2) : 0.3 * (1 - seg(t, 27.8, 29.0));
@@ -5083,7 +5089,7 @@ const CUTE = (() => {
       shake = Math.max(0, shake - dt0);
       if (t >= D) api.end();
     },
-    draw(vdt) { if (on && !restored && SG && models[3]) { try { syncAthlete(SG, models[3], vdt); if (t > 6.3) { const mv = Math.hypot(SG.vel.x, SG.vel.z) > 0.05; if (mv) FXK.walk(models[3], SG, vdt, 1); else FXK.stand(models[3], seg(t, 6.3, 7.2)); models[3].root.updateMatrixWorld(true); } } catch (e) {} } }, // (v247: Sungye stands once the rally's frozen; v248: and steps back from the Titan with a real walk)
+    draw(vdt) { wdtE = vdt || 0; if (on && !restored && SG && models[3]) { try { syncAthlete(SG, models[3], vdt); if (t > 6.3) { const mv = Math.hypot(SG.vel.x, SG.vel.z) > 0.05; if (mv) FXK.walk(models[3], SG, vdt, 1); else FXK.stand(models[3], seg(t, 6.3, 7.2)); models[3].root.updateMatrixWorld(true); } } catch (e) {} } }, // (v247: Sungye stands once the rally's frozen; v248: and steps back from the Titan with a real walk)
     camera() {
       if (restored) return;
       let roll = 0; const M0 = models[HI]; const e = edwinAt(Math.min(t, 6)), s = sungAt(t), TPx = edwinAt(6)[0] + 0.4, TPz = edwinAt(6)[1] + 2.6;
@@ -5101,7 +5107,7 @@ const CUTE = (() => {
       else if (shot === 14) { const d = 3.8 - 2.2 * seg(t, 21.4, 23.0); C(TPx + d * 0.62, TPz - d * 0.78, 0.32, P); C(TPx, TPz - 0.3, 0.62, T); } // (dolly zoom: in close as the lens widens)
       else if (shot === 15) { const k = seg(t, 23.0, 25.6); C(e[0] - 0.7, e[1] - 5.0 - 0.5 * k, 0.4, P); C(e[0] + 0.3, e[1] + 2.2, 1.9 + 1.6 * seg(t, 23.2, 24.6), T); roll = 0.02; }
       else if (shot === 16) { const k = seg(t, 25.6, 27.8); C(s[0] + 1.3, s[1] - 3.0 - 0.3 * k, 1.5, P); C(TPx - 0.1, TPz - 0.6, 2.6 + 0.25 * k, T); }
-      else if (shot === 17) { const k = seg(t, 27.8, 29.2), a = -1.05 + 1.5 * k, mx = (e[0] + TPx) / 2, mz = (e[1] + TPz) / 2; C(mx + Math.sin(a) * 7.5, mz - Math.cos(a) * 7.5, 1.1 + 0.8 * k, P); C(mx, mz, 2.3, T); }
+      else if (shot === 17) { const k = seg(t, 27.8, 29.2), ez = e[1] - 1.1 * seg(t, 27.85, 29.0); C(e[0] + 1.7 - 0.4 * k, ez - 5.4 + 0.6 * k, 0.45 + 0.2 * k, P); C(e[0] + 0.25, ez + 1.4, 2.5 + 0.5 * k, T); roll = 0.025; } // (v249: low in front - Edwin walking at you, the Titan stepping after him)
       if (shake > 0) { const s2 = shake * 0.3; P.x += (Math.random() - 0.5) * s2; P.y += (Math.random() - 0.5) * s2; P.z += (Math.random() - 0.5) * s2; }
       camera.position.copy(P); camera.lookAt(T); if (roll) camera.rotateZ(roll);
     },
@@ -5115,12 +5121,15 @@ const FXK = (() => {
     void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = -mv.z; vA = alpha * smoothstep(0.3, 1.5, d); vC = col;
       gl_PointSize = min(size * uScale / max(d, 0.1), 700.0); gl_Position = projectionMatrix * mv; }`;
   const PF = `varying float vA; varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float r = length(c); float a = 1.0 - smoothstep(0.05, 0.5, r); a *= a; gl_FragColor = vec4(vC, a * vA); }`;
+  // (v249) casino chips: a coloured disc with a ring of white stripes round its edge
+  const PFC = `varying float vA; varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float r = length(c); if (r > 0.5) discard; float an = atan(c.y, c.x);
+    float ring = step(0.33, r) * step(r, 0.45) * step(0.0, sin(an * 8.0)); float edge = 1.0 - smoothstep(0.45, 0.5, r); vec3 col = mix(vC, vec3(0.96), ring) * (0.75 + 0.25 * (1.0 - r * 1.6)); gl_FragColor = vec4(col, vA * edge); }`;
   const PFQ = `varying float vA; varying vec3 vC; void main() { vec2 c = abs(gl_PointCoord - 0.5); if (max(c.x, c.y) > 0.45) discard; gl_FragColor = vec4(vC, vA); }`; // (hard little squares: debris, coins)
   // a particle system: emit(...) a particle with its own life, size, alpha and colour; step(dt) moves and fades them
   function parts(N, mode) {
     const g = new THREE.BufferGeometry(), P = { N, pos: new Float32Array(N * 3), siz: new Float32Array(N), alp: new Float32Array(N), col: new Float32Array(N * 3), vel: new Float32Array(N * 3), life: new Float32Array(N).fill(1), max: new Float32Array(N).fill(1), s0: new Float32Array(N), a0: new Float32Array(N), c0: new Float32Array(N * 3), c1: new Float32Array(N * 3), next: 0 };
     g.setAttribute('position', new THREE.BufferAttribute(P.pos, 3)); g.setAttribute('size', new THREE.BufferAttribute(P.siz, 1)); g.setAttribute('alpha', new THREE.BufferAttribute(P.alp, 1)); g.setAttribute('col', new THREE.BufferAttribute(P.col, 3));
-    const m = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 500 } }, vertexShader: PV, fragmentShader: mode === 'square' ? PFQ : PF, transparent: true, depthWrite: false, blending: mode === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const m = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 500 } }, vertexShader: PV, fragmentShader: mode === 'square' ? PFQ : mode === 'chip' ? PFC : PF, transparent: true, depthWrite: false, blending: mode === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending });
     P.pts = new THREE.Points(g, m); P.pts.frustumCulled = false; P.pts.renderOrder = mode === 'add' ? 3 : 2; P.g = g; P.m = m; P.pts.visible = false; scene.add(P.pts); CUT_ROOTS.push(P.pts);
     P.emit = (x, y, z, vx, vy, vz, life, size, a0, r, gg, b, r1, g1, b1) => {
       const i = P.next; P.next = (i + 1) % N;
@@ -5503,7 +5512,7 @@ const CUTS = (() => {
   const Vt = new THREE.Vector3(), Vu = new THREE.Vector3();
   const stage = t => t < 16.6 ? 0 : t < 21.6 ? 1 : t < 25.9 ? 2 : 3;
   function hpos(t) { // (world x, z of his feet: on the bench, then two steps out onto the court)
-    const w = _cseg(t, 18.15, 19.5); return [SX + (HX - SX) * w, SZ];
+    const w = _cseg(t, 18.15, 19.5), w2 = _cseg(t, 28.4, 31.35); return [SX + (HX - SX) * w + 2.2 * w2, SZ]; // (v249: and, after the scream, a slow walk out of the storm)
   }
   const sitK = t => 1 - _cseg(t, 16.85, 18.1), phoneK = t => _cseg(t, 3.9, 5.0) * (1 - _cseg(t, 16.6, 17.0));
   const powerK = t => _cseg(t, 19.7, 20.5), backK = t => _cseg(t, 25.75, 25.95) * (1 - 0.65 * _cseg(t, 27.2, 28.4));
@@ -5560,16 +5569,25 @@ const CUTS = (() => {
       if (X.once('crack', 15.6)) { CUTSYN.crack(); CUTSYN.boom(0.6); X.flash('#d8c4ff', 0.5); X.shake = 0.35; X.ext.rum = X.keep(CUTSYN.rumble()); if (X.ext.rum) X.ext.rum.set(0.35, 1.5); M0 && X.hand(X.hi, Vt); for (let k = 0; k < 30; k++) F.aura.emit(Vt.x, Vt.y, Vt.z, (Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2, 0.4, 0.05, 1, 0.9, 0.85, 1, 0.6, 0.4, 1); }
       if (X.ext.rum && X.once('rum2', 21.6)) X.ext.rum.set(0.7, 2); if (X.ext.rum && X.once('rum3', 25.9)) X.ext.rum.set(1.1, 0.2); if (X.ext.rum && X.once('rum4', 30.5)) X.ext.rum.set(0.0002, 2.5);
       // the ground lifting: small stones rising round him
-      const debR = st === 0 ? (t > 15.6 ? 25 : 0) : st === 1 ? 45 : st === 2 ? 70 : t < 28 ? 40 : 18;
+      const frz = t > 24.45 && t < 25.9; // (v249: everything stops - the stones hang in the air round his face)
+      const debR = frz ? 0 : st === 0 ? (t > 15.6 ? 25 : 0) : st === 1 ? 45 : st === 2 ? 70 : t < 28 ? 40 : 18;
+      if (X.once('float', 23.5)) for (let k = 0; k < 80; k++) { const a = Math.random() * 6.28, r = 0.45 + Math.random() * 1.7, g = 0.2 + Math.random() * 0.14; F.deb.emit(hx + Math.cos(a) * r, 0.8 + Math.random() * 1.5, hz + Math.sin(a) * r, Math.cos(a + 1.5) * 0.2, 0.12 + Math.random() * 0.2, Math.sin(a + 1.5) * 0.2, 6, 0.05 + Math.random() * 0.1, 1, g, g * 0.95, g * 1.05, g * 0.8, g * 0.75, g); }
+      if (X.once('face', 24.3)) { X.head(X.hi, 0, 0.06, 0, Vt); X.head(X.hi, 0, 0.06, 1, Vu); Vu.sub(Vt); // (stones hanging right round his face, for the close-up on his eyes)
+        for (let k = 0; k < 26; k++) { const f = -0.55 + Math.random() * 0.6, sx = (Math.random() < 0.5 ? -1 : 1) * (0.17 + Math.random() * 0.6), sy = (Math.random() - 0.4) * 0.6, g = 0.24 + Math.random() * 0.12, i0 = F.deb.next; /* (round his head and behind it - never between his face and the lens) */ F.deb.emit(Vt.x + Vu.x * f + Vu.z * sx, Vt.y + sy, Vt.z + Vu.z * f - Vu.x * sx, 0, 0.05, 0, 4, 0.014 + Math.random() * 0.026, 1, g, g * 0.95, g * 1.08, g * 0.8, g * 0.75, g); F.deb.life[i0] = 0.8; } } // (already faded in: time's about to stop)
+      if (X.once('frz', 24.45)) { CUTSYN.tone('sine', 2300, 2260, 1.5, 0.035); CUTSYN.tick(2.2); }
+      if (X.once('burst', 25.9)) { const P = F.deb; // (every hanging stone blown outwards)
+        for (let i = 0; i < P.N; i++) if (P.life[i] < P.max[i]) { const dx = P.pos[i * 3] - hx, dy = P.pos[i * 3 + 1] - 1.0, dz = P.pos[i * 3 + 2] - hz, l = Math.hypot(dx, dy, dz) || 1, sp = 9 + Math.random() * 9; P.vel[i * 3] = dx / l * sp; P.vel[i * 3 + 1] = dy / l * sp * 0.6 + 2; P.vel[i * 3 + 2] = dz / l * sp; P.life[i] = Math.max(P.life[i], P.max[i] - 1.8); }
+        for (let k = 0; k < 150; k++) { const a = Math.random() * 6.28, el = (Math.random() - 0.2) * 1.1, sp = 8 + Math.random() * 12, g = 0.2 + Math.random() * 0.15; P.emit(hx + Math.cos(a) * 0.5, 0.2 + Math.random() * 1.6, hz + Math.sin(a) * 0.5, Math.cos(a) * sp * Math.cos(el), Math.sin(el) * sp * 0.7 + 1.5, Math.sin(a) * sp * Math.cos(el), 1.4 + Math.random(), 0.06 + Math.random() * 0.12, 1, g, g * 0.95, g * 1.1, g * 0.6, g * 0.55, g * 0.9); } }
       for (let i = 0; i < 3; i++) if (Math.random() < debR * dt0 / 3) { const a = Math.random() * 6.28, r = 0.6 + Math.random() * 3.2, g = 0.18 + Math.random() * 0.12, sw = st > 1 ? 1.4 : 0.15; F.deb.emit(hx + Math.cos(a) * r, 0.03, hz + Math.sin(a) * r, Math.cos(a + 1.5) * sw, 0.25 + Math.random() * (st > 1 ? 1.4 : 0.6), Math.sin(a + 1.5) * sw, 3 + Math.random() * 2, 0.035 + Math.random() * (st > 1 ? 0.1 : 0.05), 0.95, g, g * 0.95, g * 1.05, g * 0.7, g * 0.65, g * 0.9); }
-      F.deb.step(dt0, 0.05, 0.25, 0, 0);
+      F.deb.step(frz ? dt0 * 0.02 : dt0, 0.05, 0.25, 0, 0);
+      { const P = F.deb, c = camera.position; for (let i = 0; i < P.N; i++) if (P.alp[i] > 0) { const dx = P.pos[i * 3] - c.x, dy = P.pos[i * 3 + 1] - c.y, dz = P.pos[i * 3 + 2] - c.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < 0.5) P.alp[i] *= Math.max(0, Math.min(1, (Math.sqrt(d2) - 0.3) / 0.4)); } } /* (v249: no stone right in front of the lens - they'd fill the screen) */
       // the aura: crimson embers, then white-hot, then a violet storm
       const auraR = st === 0 ? 0 : st === 1 ? 30 + 60 * _cseg(t, 18, 21.6) : st === 2 ? 160 : t < 27 ? 320 : 180;
       const cA = st <= 1 ? [1, 0.28, 0.12, 0.45, 0.02, 0.05] : st === 2 ? [1, 0.95, 0.9, 0.75, 0.5, 1] : [0.9, 0.78, 1, 0.45, 0.18, 1];
       const H0 = 1.9 * (models[X.hi] && models[X.hi].root.scale.y || 1);
-      for (let i = 0; i < 6; i++) if (Math.random() < auraR * dt0 / 6) { const a = Math.random() * 6.28, r = 0.18 + Math.random() * (st === 3 ? 0.42 : 0.3), y = Math.random() * H0 * 0.85;
+      for (let i = 0; i < 6; i++) if (Math.random() < auraR * dt0 * (frz ? 0.1 : 1) / 6) { const a = Math.random() * 6.28, r = 0.18 + Math.random() * (st === 3 ? 0.42 : 0.3), y = Math.random() * H0 * 0.85;
         F.aura.emit(hx + Math.cos(a) * r, y, hz + Math.sin(a) * r, Math.cos(a) * 0.25, 1.4 + Math.random() * (st >= 2 ? 2.6 : 1.4), Math.sin(a) * 0.25, 0.45 + Math.random() * 0.4, (st >= 2 ? 0.22 : 0.15) + Math.random() * 0.14, st === 1 ? 0.5 : 0.75, cA[0], cA[1], cA[2], cA[3], cA[4], cA[5]); }
-      F.aura.step(dt0, 1.2, 0.6, -0.55, 0);
+      F.aura.step(frz ? dt0 * 0.1 : dt0, 1.2, 0.6, -0.55, 0);
       // lightning: short arcs crawling over him from S8, everywhere from the scream
       F.arcs.G.visible = t > 19.7 && t < 31.6; X.ext.arcT -= dt0;
       if (F.arcs.G.visible && X.ext.arcT <= 0) { X.ext.arcT = (st === 3 ? 0.03 : 0.07) + Math.random() * 0.12; let zapped = false;
@@ -5612,6 +5630,7 @@ const CUTS = (() => {
       if (t > 15.0 && t < 16.8) { const tr = 0.02 * _cseg(t, 15, 15.6); Mo.chest.rotation.z += (Math.random() - 0.5) * tr; } // (shaking)
       const pw = powerK(t); if (pw > 0) FXK.power(Mo, pw, backK(t), t);
       if (t > 17.0 && t < 18.3) Mo.neck.rotation.x += 0.25 * (1 - _cseg(t, 17, 18.3)); // (head still down as he rises)
+      if (t > 28.3 && t < 31.6) FXK.walk(Mo, h, X.dt || 0, _cseg(t, 28.3, 28.6) * (1 - _cseg(t, 31.2, 31.5)), false); // (v249: the hero walk - his legs walking, his arms still out in the storm)
     },
     camera(X, t, P, T) {
       const E = X.E, hx = E.pos.x, hz = E.pos.z, sz = X.sz, k = (a, b) => _cseg(t, a, b);
@@ -5627,7 +5646,7 @@ const CUTS = (() => {
         case 9: { const u = k(21.6, 24.4), a = -0.9 + 1.7 * u; P.set(hx + 3.5 * Math.cos(a), 0.95 + 0.25 * u, hz + 3.5 * Math.sin(a) * sz); T.set(hx, 1.15, hz); break; }
         case 10: { const u = k(24.4, 25.6); X.head(X.hi, 0.08, 0.066, 0.44 - 0.1 * u, P); X.head(X.hi, 0.0, 0.064, 0.06, T); X.roll = 0.03; break; } // (his eyes, at eye level, a little to one side)
         case 11: { const u = k(25.6, 28.2); P.set(hx + 4.6 + 0.9 * u, 0.4, hz + sz * (2.0 + 0.4 * u)); T.set(hx, 1.3 + 1.6 * k(25.9, 26.6), hz); X.roll = -0.03; break; }
-        case 12: { const u = k(28.2, 31.4), a = 0.55 - 0.4 * u; P.set(hx + 3.1 * Math.cos(a), 0.65 + 0.15 * u, hz + 3.1 * Math.sin(a) * sz); T.set(hx, 1.35, hz); break; }
+        case 12: { const u = k(28.2, 31.4); P.set(hx + 2.9 - 0.5 * u, 0.42 + 0.12 * u, hz + sz * (0.85 - 0.25 * u)); T.set(hx + 0.2, 1.3, hz); X.roll = -0.02; break; } // (v249: low in front of him as he walks out of the storm at you)
         default: { const u = k(31.4, 34); P.set(hx + 6 + 2 * u, 2.2 + 1.5 * u, hz + sz * (4 + 2 * u)); T.set(hx * 0.5, 0.8, hz * 0.6); }
       }
     },
@@ -5752,11 +5771,24 @@ const CUTJ = (() => {
       const rm = new THREE.MeshBasicMaterial({ color: 0xbff0ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
       F.ringL = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.9 + 0.38 * i, 0.007 + 0.002 * i, 6, 120), rm); const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), rm); b.position.x = 0.9 + 0.38 * i; m.add(b); F.rings.add(m); return m; });
       F.motes = FXK.parts(500, 'add'); F.dust = FXK.parts(400, 'add');
+      // (v249) a constellation in the shape of a racket that draws itself across the sky, star by star
+      { const pts = [], segs = [], NH = 16, add = (x, y, st) => (pts.push([x, y, st]), pts.length - 1), H = [];
+        for (let i = 0; i < NH; i++) { const a = i / NH * Math.PI * 2; H.push(add(Math.sin(a) * 4.2, 6.2 + Math.cos(a) * 5.4, 1)); }
+        for (let i = 0; i < NH; i++) segs.push([H[i], H[(i + 1) % NH], 0]);
+        const th = add(0, -1.6, 1), hb = add(0, -9.4, 1); segs.push([H[NH / 2 - 2], th, 0], [H[NH / 2 + 2], th, 0], [th, hb, 0]);
+        for (const x of [-2.4, 0, 2.4]) { const h = 5.4 * Math.sqrt(1 - x * x / 17.64); segs.push([add(x, 6.2 + h, 0), add(x, 6.2 - h, 0), 1]); }
+        for (const y of [3.4, 6.2, 9.0]) { const w = 4.2 * Math.sqrt(1 - (y - 6.2) * (y - 6.2) / 29.16); segs.push([add(-w, y, 0), add(w, y, 0), 1]); }
+        F.cons = new THREE.Group(); F.cons.visible = false; scene.add(F.cons); CUT_ROOTS.push(F.cons);
+        const lm = new THREE.MeshBasicMaterial({ color: 0xbff0ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }), sm = lm.clone(); sm.opacity = 0.3; F.consM = [lm, sm];
+        const sg = new THREE.PlaneGeometry(1, 1); F.consS = segs.map(([a, b, str]) => { const m = new THREE.Mesh(sg, str ? sm : lm); m.userData = { a: pts[a], b: pts[b] }; m.renderOrder = 1; F.cons.add(m); return m; });
+        const spm = new THREE.SpriteMaterial({ map: glowTex, color: 0xe6f8ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+        F.consP = []; pts.forEach((p, i) => { if (!p[2]) return; const s2 = new THREE.Sprite(spm); s2.position.set(p[0], p[1], 0); s2.userData.i = i; F.cons.add(s2); F.consP.push(s2); });
+        F.consP.forEach(s2 => { s2.userData.t0 = 99; F.consS.forEach((m, j) => { if (m.userData.a === pts[s2.userData.i] || m.userData.b === pts[s2.userData.i]) s2.userData.t0 = Math.min(s2.userData.t0, 13.7 + j * 0.085 + (m.userData.a === pts[s2.userData.i] ? 0 : 0.085)); }); }); }
       F.ball = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), new THREE.MeshStandardMaterial({ color: 0xd8f04a, roughness: 0.6 })); F.ball.visible = false; scene.add(F.ball); CUT_ROOTS.push(F.ball);
       F.halo = CUTP.add(new THREE.SphereGeometry(0.14, 14, 10), 0xdff6ff, 0.5); F.wave = CUTP.ring(0xbff0ff);
       F.shk = [0, 1].map(() => CUTP.add(new THREE.TorusGeometry(0.1, 0.012, 8, 40), 0x9fefff, 0.9)); // (rings of light round the opponent's ankles: their legs getting heavy)
     },
-    objects: () => { F.bakeNeb && F.bakeNeb(); return [F.dome, F.lines, F.ecl, F.moons, F.rings, F.motes.pts, F.dust.pts, F.ball, F.halo, F.wave, ...F.shk]; },
+    objects: () => { F.bakeNeb && F.bakeNeb(); return [F.dome, F.lines, F.ecl, F.moons, F.rings, F.motes.pts, F.dust.pts, F.ball, F.halo, F.wave, ...F.shk, F.cons]; },
     start(X) {
       for (const o of spec.objects()) o.visible = false; F.motes.clear(); F.dust.clear(); F.motes.pts.visible = F.dust.pts.visible = true; domeR = 0; hidden = null;
       FXK.eyes(models[X.hi], 0x9fefff, false); FXK.prepEyes(models[X.hi], 0x9fefff);
@@ -5772,7 +5804,14 @@ const CUTJ = (() => {
     },
     update(X, t, dt, dt0) {
       const E = X.E, O = X.O, sz = X.sz;
-      X.moveTo(E, 0.3, 12.15); if (O && t > 1.8) X.moveTo(O, -0.6, -12.2);
+      { const zA = 12.15 - 1.6 * _cseg(t, 13.5, 16.6), zB = 12.15 - 1.6 * _cseg(t + 0.05, 13.5, 16.6); X.moveTo(E, 0.3, zA, 0, (zB - zA) / 0.05); } if (O && t > 1.8) X.moveTo(O, -0.6, -12.2); // (v249: he walks out onto the endless court)
+      { const ck = t < 13.6 ? 0 : t < 25.8 ? 1 : 1 - _cseg(t, 25.8, 26.4); F.cons.visible = ck > 0.01 && domeR > 30; // (v249: the racket in the stars)
+        if (F.cons.visible) { X.C(-25, -50, 19, Vt); F.cons.position.copy(Vt); F.cons.lookAt(X.C(0, 12, 2, Vu)); F.cons.rotateZ(-0.55); F.cons.scale.setScalar(1.6);
+          F.consS.forEach((m, j) => { const u = Math.max(0, Math.min(1, (t - 13.7 - j * 0.085) / 0.085)); m.visible = u > 0; if (!u) return; const a = m.userData.a, b = m.userData.b, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+            m.position.set(a[0] + dx * u / 2, a[1] + dy * u / 2, 0); m.rotation.set(0, 0, Math.atan2(dy, dx)); m.scale.set(l * u, 0.16, 1); });
+          F.consP.forEach((s2, j) => { const u = t - s2.userData.t0; s2.visible = u > 0; if (!s2.visible) return; const pop = u < 0.25 ? 1 + 1.6 * Math.sin(u / 0.25 * Math.PI) : 1; s2.scale.setScalar(1.5 * pop * (0.85 + 0.15 * Math.sin(t * 3 + j * 1.7))); });
+          const fl = t > 16.05 ? Math.max(0, 1 - (t - 16.05) * 1.5) : 0; F.consM[0].opacity = (0.75 + 0.25 * fl) * ck; F.consM[1].opacity = (0.28 + 0.4 * fl) * ck; }
+        if (X.once('consD', 16.05)) { CUTSYN.shing(); CUTSYN.ting(0.8); } }
       if (O && t < 1.8) { X.moveTo(O, -0.6 - 0.3 * _cseg(t, 0, 0.9), -12.2); X.swing(O, 'fh', 1.0, 0.85); } else if (O && O.anim.active) { O.anim.active = false; O.anim.s = 0; }
       if (X.once('hit', 1.0)) { try { AU.hit(1, false, 0, true, 'fh', 0); } catch (e) {} }
       // the ball, and where it stops
@@ -5815,6 +5854,7 @@ const CUTJ = (() => {
       const t = X.t;
       if (i === X.hi) { Mo.neck.rotation.set(0, 0, 0); Mo.headG.rotation.set(0, 0, 0);
         FXK.stand(Mo, _cseg(t, 2.4, 3.2)); // (v247: standing tall and calm, the racket hanging at his side)
+        { const wk = _cseg(t, 13.45, 13.75) * (1 - _cseg(t, 16.35, 16.7)); if (wk > 0) FXK.walk(Mo, h, X.dt || 0, wk); } // (v249: a slow walk out onto the endless court)
         const lev = _cseg(t, 19.8, 21.0) * (1 - _cseg(t, 25.5, 26.4)); Mo.body.position.y += 0.16 * lev + 0.02 * lev * Math.sin(t * 2.2); // (he rises off the ground in his domain)
         const g = _cseg(t, 7.5, 8.3) * (1 - _cseg(t, 10.6, 11.4)), hd = h.hand || 1, Ar = hd === 1 ? Mo.armL : Mo.armR, sd = hd === 1 ? 1 : -1, fist = _cseg(t, 9.05, 9.2); // (his free hand, out in front, palm up... closing)
         if (g > 0) { FXK.sl(Ar.sh, -1.2 - 0.15 * fist, 0, sd * 0.25, g, 'XZY'); FXK.sl(Ar.elbow, -0.95 + 0.2 * fist, 0, 0, g); FXK.sl(Ar.hand, 0.5 - 1.0 * fist, 0, 0, g); }
@@ -5844,42 +5884,53 @@ const CUTJ = (() => {
   return mkCut(spec);
 })();
 
-// ================= VICTOR · JACKPOT =================
-//  He grins, takes a gold coin out of his pocket and flips it. It spins up into the night in slow motion; at the top
-//  it hangs, and the lights go out. BOOM: a giant slot machine lights up in the sky over the court, bulbs chasing,
-//  spotlights sweeping. The reels spin; he pulls the lever. 7. 7. ...the last one ticks slower and slower... 7.
-//  JACKPOT: gold floods the stadium, coins pour out of the sky, the coin drops back into his hand.
-//   S1 0     in front of him: the grin; a coin appears in his hand                  (victor)
-//   S2 2.6   his hand and the coin ("Let's see how lucky I am.")
-//   S3 4.4   the flip: following the coin up into the night, in slow motion
-//   S4 7.6   the coin, hanging at the top - the lights go out
-//   S5 9.0   behind him, looking up: the machine lights up in the sky, the reels start to spin
-//   S6 12.4  from below: he pulls the lever ("Come on...")
-//   S7 15.0  the reels: 7 ... 7
-//   S8 17.2  his face, the last reel's light on it, ticking slower and slower
-//   S9 19.9  the last reel: 7 - JACKPOT, gold, coins pouring from the sky
-//   S10 22.6 the coin drops back into his hand, coins raining round him - JACKPOT
-//   S11 26.6 the machine fades into the night; a white flash and play goes on
+// ================= VICTOR · JACKPOT (v249: rebuilt - a casino comes out of the court) =================
+//  He grins and riffles a deck of cards from one hand to the other in an arc - and flicks one at the camera: the 7 of
+//  diamonds fills the screen. The stadium lights go out bank by bank; one spotlight on him. A gold coin ("Let's see how
+//  lucky I am."), flipped up into the dark in slow motion. At the top it hangs - BOOM: a roulette wheel spreads out of
+//  the court under his feet, chips burst up and rain, neon signs flicker on round the court, and a giant slot machine
+//  rises out of the ground beyond the net. He pulls the lever ("All in."). 7 ... 7 ... the last reel stops one short, on
+//  the diamond - his heart nearly stops - and clicks on to the 7. JACKPOT: fireworks over the machine, a geyser of coins,
+//  chips everywhere. The coin drops back into his hand; shades on; and he flicks the coin straight at you.
+//   S1 0     the grin, the deck in his hands, the riffle begins               (victor)
+//   S2 2.6   his hands: the cards arcing across; he fans them, flicks one
+//   S3 4.6   the card spins at the camera and fills the screen: the 7 of diamonds
+//   S4 5.4   the lights go out bank by bank; one spotlight; the coin ("Let's see how lucky I am.")
+//   S5 7.6   the flip: following the coin up into the dark, slow motion
+//   S6 10.4  the coin hanging at the top
+//   S7 11.6  the casino: the wheel spreads out, chips, neon, the machine rises - a crane up from behind him
+//   S8 15.0  round him, low, on the spinning wheel: he pulls the lever ("All in.")
+//   S9 17.4  the reels: 7 ... 7
+//   S10 20.2 his face, the last reel's light on it - it stops one short ("Come on, come on...")
+//   S11 23.2 the last reel: click - 7
+//   S12 24.2 JACKPOT: fireworks, the coin geyser, chips everywhere, him celebrating
+//   S13 27.0 the coin drops into his hand; shades on; round him - JACKPOT
+//   S14 30.6 he flicks the coin at the camera; a white flash and play goes on
 const CUTV = (() => {
-  const F = {}; const Vt = new THREE.Vector3(), Vu = new THREE.Vector3(), coinP = new THREE.Vector3(), coin0 = new THREE.Vector3();
-  const SYM = 5, stops = [15.6, 16.6, 20.5], reels = [0, 1, 2].map(() => ({ pos: 0, v: 0, stopAt: -1, from: 0, to: 0 }));
+  const F = {}; const Vt = new THREE.Vector3(), Vu = new THREE.Vector3(), Vw = new THREE.Vector3(), coin0 = new THREE.Vector3(), hR = new THREE.Vector3(), hL = new THREE.Vector3();
+  const SYM = 5, stops = [18.6, 19.6, 23.5], NEAR = 22.4, CLICK = 23.3, reels = [0, 1, 2].map(() => ({ pos: 0, v: 0, stopAt: -1, from: 0, to: 0 }));
+  const NCARD = 24, cardT0 = 0.9, cardDT = 0.09, cardFly = 0.34; // (the riffle: one card every 0.09 s, each 0.34 s in the air)
+  const machY = t => t < 13.2 ? -7 : t < 14.6 ? -7 + 12.6 * (1 - Math.pow(1 - _cseg(t, 13.2, 14.6), 2)) : t < 30.6 ? 5.6 : 5.6 + 8 * _cseg(t, 30.6, 31.8);
+  const wheelR = t => t < 11.65 ? 0 : t < 31.2 ? 7.2 * (1 - Math.pow(1 - _cseg(t, 11.65, 12.7), 3)) : 7.2 * (1 - _cseg(t, 31.2, 32.2));
   const spec = {
-    D: 28.6, name: 'VICTOR', theme: 'gold', low: true, rimCol: 0xffc84a, nightCol: 0x07050a, rimK: 4,
-    title: '<small>Victor hits the</small><b>JACKPOT</b><i>110 at everything · every shot spins the reels · every three of a kind has its own power · 5 lucky coins = JACKPOT</i>',
-    B: [2.6, 4.4, 7.6, 9.0, 12.4, 15.0, 17.2, 19.9, 22.6, 26.6], titleAt: [23.8, 26.2], quietCuts: [4, 5],
-    subs: [['victor', 0.6, 2.4]],
-    lines: [['Let’s see how lucky I am.', 2.7, 4.3, 'VICTOR', 24], ['Come on...', 13.4, 14.8, 'VICTOR', 12], ['Come on, come on...', 17.5, 19.8, 'VICTOR', 14]],
-    slo: t => t > 4.75 && t < 7.5 ? 0.38 : t > 17.4 && t < 20.3 ? 0.7 : t > 20.3 && t < 20.6 ? 0.45 : 1,
-    bpm: t => t > 17.2 && t < 19.7 ? 96 + 40 * _cseg(t, 17.2, 19.6) : t >= 19.7 && t < 20.4 ? 50 : 0, // (the near miss: his heart nearly stops)
+    D: 33.0, name: 'VICTOR', theme: 'gold', low: true, rimCol: 0xffc84a, nightCol: 0x07050a, rimK: 4,
+    title: '<small>Victor hits the</small><b>JACKPOT</b><i>120 at everything · every shot spins the reels · every three of a kind has its own power · 3 lucky coins = JACKPOT</i>',
+    B: [2.6, 4.6, 5.4, 7.6, 10.4, 11.6, 15.0, 17.4, 20.2, 23.2, 24.2, 27.0, 30.6], titleAt: [28.8, 31.0], quietCuts: [4, 6, 7, 11],
+    subs: [['victor', 0.5, 2.4], ['the house always wins', 12.2, 14.6]],
+    lines: [['Let’s see how lucky I am.', 5.8, 7.5, 'VICTOR', 24], ['All in.', 15.3, 16.6, 'VICTOR', 10], ['Come on, come on...', 20.4, 22.2, 'VICTOR', 14]],
+    slo: t => t > 4.65 && t < 5.35 ? 0.6 : t > 7.75 && t < 10.3 ? 0.38 : t > 20.4 && t < 23.2 ? 0.7 : t > 23.2 && t < 23.7 ? 0.45 : t > 30.9 && t < 32.2 ? 0.55 : 1,
+    bpm: t => t > 20.2 && t < NEAR ? 100 + 40 * _cseg(t, 20.2, NEAR) : t >= NEAR && t < CLICK ? 46 : 0, // (the near miss: his heart nearly stops)
     grade(t) {
-      const night = (t < 8.55 ? 0.6 * _cseg(t, 4.4, 7.0) : 0.82) * (1 - _cseg(t, 26.6, 27.8));
-      const o = { dim: 0.4 * (1 - _cseg(t, 27, 27.9)), night };
-      if (t > 20.5 && t < 26.6) { const st = Math.max(0, Math.sin(t * 15)); o.bright = 1 + 0.2 * st * (1 - _cseg(t, 22.5, 26.0)) + 0.25 * Math.max(0, 1 - (t - 20.5) * 2); o.sat = 1.25; o.sepia = 0.15 * (1 - _cseg(t, 25, 26.6)); }
+      const out = t < 5.45 ? 0 : t < 5.7 ? 0.35 : t < 5.95 ? 0.65 : 0.9; // (the lights go out bank by bank)
+      const night = out * (1 - _cseg(t, 31.6, 32.6));
+      const o = { dim: 0.35 * (1 - _cseg(t, 31.8, 32.6)), night };
+      if (t > 11.65 && t < 31) o.sat = 1.2;
+      if (t > CLICK + 0.2 && t < 27.2) { const st = Math.max(0, Math.sin(t * 15)); o.bright = 1 + 0.22 * st * (1 - _cseg(t, 25.5, 27.2)) + 0.3 * Math.max(0, 1 - (t - 23.5) * 2); o.sepia = 0.12; }
       return o;
     },
-    fov: (X, t) => X.shot === 3 ? 32 : X.shot === 5 ? 54 : X.shot === 9 ? 56 : X.shot === 7 ? 40 : 0,
+    fov: (X, t) => X.shot === 5 ? 32 : X.shot === 7 ? 52 + 6 * _cseg(t, 11.6, 15) : X.shot === 8 && t >= 15.95 ? 52 : X.shot === 12 ? 56 : X.shot === 9 ? 40 : X.shot === 11 ? 30 : X.shot === 3 ? 40 : 0,
     build(X) {
-      // the reel strip: 7, cherries, a bell, a star, a diamond - sharp, and a blurred copy for when it spins fast
+      // ---- the slot machine (as v246, rising out of the court now) ----
       const draw = blur => (g, w, h) => { g.fillStyle = '#fbf6e8'; g.fillRect(0, 0, w, h); const S = h / SYM; if (blur) g.filter = 'blur(10px)';
         for (let i = 0; i < SYM; i++) { const cy = S * i + S / 2, cx = w / 2; g.save(); g.translate(cx, cy);
           if (i === 0) { g.font = `900 ${S * 0.78}px Impact, Arial Black, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#7a4a00'; g.strokeText('7', 0, 6); g.fillStyle = '#e0141c'; g.fillText('7', 0, 6); }
@@ -5891,19 +5942,18 @@ const CUTV = (() => {
       const mk = blur => { const t = CUTP.canvas(256, 256 * SYM, draw(blur)); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 0.6); return t; };
       F.texS = [0, 1, 2].map(() => mk(false)); F.texB = [0, 1, 2].map(() => mk(true));
       F.mach = new THREE.Group(); F.mach.visible = false; scene.add(F.mach); CUT_ROOTS.push(F.mach);
-      const gold = new THREE.MeshStandardMaterial({ color: 0xd9a520, metalness: 0.85, roughness: 0.28, emissive: 0x3a2400 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a0d18, roughness: 0.6, emissive: 0x12030c });
-      const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); F.mach.add(b); return b; };
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd9a520, metalness: 0.85, roughness: 0.28, emissive: 0x5a3a00 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a0d18, roughness: 0.6, emissive: 0x16040e });
+      const box = (w, h, d, m, x, y, z, par) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); (par || F.mach).add(b); return b; };
       box(9.6, 5.0, 0.4, dark, 0, 0, -0.25); box(9.9, 0.35, 0.6, gold, 0, 2.6, 0); box(9.9, 0.35, 0.6, gold, 0, -2.6, 0); box(0.35, 5.5, 0.6, gold, -4.85, 0, 0); box(0.35, 5.5, 0.6, gold, 4.85, 0, 0);
+      box(9.0, 6.5, 1.6, dark, 0, -6.0, -0.6); box(9.4, 0.3, 1.9, gold, 0, -2.9, -0.45); // (the cabinet below, down into the court)
+      F.tray = box(5.0, 0.5, 0.9, gold, 0, -3.6, 0.5); // (the payout tray the coins pour out of)
       F.reelM = [-3.0, 0, 3.0].map((x, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.6), new THREE.MeshBasicMaterial({ map: F.texS[i] })); m.position.set(x, 0, 0.0); F.mach.add(m);
         box(0.2, 3.9, 0.5, gold, x - 1.35, 0, 0.05); box(0.2, 3.9, 0.5, gold, x + 1.35, 0, 0.05); return m; });
-      // a shadow at the top and bottom of each window, and the pay line
       const shade = CUTP.canvas(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.3, 'rgba(0,0,0,0)'); gr.addColorStop(0.7, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.85)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
       for (const x of [-3, 0, 3]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.6), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false })); m.position.set(x, 0, 0.02); F.mach.add(m); }
       F.pay = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 0.06), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); F.pay.position.set(0, 0, 0.05); F.mach.add(F.pay);
-      // the marquee
       const mq = CUTP.canvas(1024, 192, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5a0a2a'); gr.addColorStop(1, '#22020e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.font = '900 140px Impact, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffd23c'; g.shadowBlur = 30; g.fillStyle = '#ffe27a'; g.fillText('JACKPOT', w / 2, h / 2 + 8); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = '#7a4a00'; g.strokeText('JACKPOT', w / 2, h / 2 + 8); });
       F.marq = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.35), new THREE.MeshBasicMaterial({ map: mq, transparent: true })); F.marq.position.set(0, 3.55, 0.05); F.mach.add(F.marq); box(7.6, 1.6, 0.3, gold, 0, 3.55, -0.12);
-      // the bulbs round the frame, chasing
       F.bulbs = []; const bOn = new THREE.MeshBasicMaterial({ color: 0xfff2b0 }), bOff = new THREE.MeshBasicMaterial({ color: 0x5a3a10 }); F.bOn = bOn; F.bOff = bOff;
       const per = []; for (let i = 0; i < 18; i++) per.push([-4.85 + 9.7 * i / 17, 2.6]); for (let i = 1; i < 9; i++) per.push([4.85, 2.6 - 5.2 * i / 9]); for (let i = 0; i < 18; i++) per.push([4.85 - 9.7 * i / 17, -2.6]); for (let i = 1; i < 9; i++) per.push([-4.85, -2.6 + 5.2 * i / 9]);
       for (const [x, y] of per) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bOff); b.position.set(x, y, 0.32); F.mach.add(b); F.bulbs.push(b); }
@@ -5911,119 +5961,224 @@ const CUTV = (() => {
         vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: 'uniform float uA; varying vec2 vU; void main(){ vec2 p = (vU - 0.5) * vec2(1.6, 1.0); float r = length(p) * 2.0; gl_FragColor = vec4(1.0, 0.75, 0.25, uA * exp(-r * 2.2)); }' }));
       F.glow.position.set(0, 0.3, -0.5); F.mach.add(F.glow);
-      // the lever
       F.lever = new THREE.Group(); F.lever.position.set(5.4, 0.4, 0); F.mach.add(F.lever);
-      const lv = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 10), gold); lv.position.y = 1.3; F.lever.add(lv); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd0101c, roughness: 0.3, metalness: 0.2 })); kn.position.y = 2.7; F.lever.add(kn);
-      // spotlight beams sweeping the sky
+      const lv = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 10), gold); lv.position.y = 1.3; F.lever.add(lv); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd0101c, roughness: 0.3, metalness: 0.2, emissive: 0x300000 })); kn.position.y = 2.7; F.lever.add(kn);
+      // ---- spotlight beams: one on him in the dark, then four sweeping the sky ----
       F.beams = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 3.2, 40, 24, 1, true), new THREE.ShaderMaterial({ uniforms: { uA: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: 'uniform float uA; varying vec2 vU; void main(){ gl_FragColor = vec4(1.0, 0.86, 0.55, uA * pow(vU.y, 1.4) * 0.35); }' }));
         m.geometry.translate(0, -20, 0); m.visible = false; scene.add(m); CUT_ROOTS.push(m); return m; });
-      // the coin
-      F.coin = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.006, 28), new THREE.MeshStandardMaterial({ color: 0xf0c040, metalness: 1, roughness: 0.22, emissive: 0x3a2600 })); F.coin.visible = false; scene.add(F.coin); CUT_ROOTS.push(F.coin);
+      F.pool = CUTP.disc(0xfff0c8); // (the spotlight's pool of light round his feet)
+      // ---- the roulette wheel that spreads out of the court under his feet ----
+      const wt = CUTP.canvas(1024, 1024, (g, w, h) => { const c = w / 2, N = 37, nums = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+        g.clearRect(0, 0, w, h); g.fillStyle = '#3a1c0a'; g.beginPath(); g.arc(c, c, 510, 0, 7); g.fill(); // (the wooden rim)
+        g.strokeStyle = '#e8b830'; g.lineWidth = 10; g.beginPath(); g.arc(c, c, 500, 0, 7); g.stroke();
+        for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2 - Math.PI / 2, a1 = (i + 1) / N * Math.PI * 2 - Math.PI / 2;
+          g.fillStyle = i === 0 ? '#0e8a3a' : i % 2 ? '#c8101e' : '#111015'; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 488, a0, a1); g.closePath(); g.fill();
+          g.save(); g.translate(c, c); g.rotate((a0 + a1) / 2 + Math.PI / 2); g.fillStyle = '#f8e7b0'; g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.fillText(String(nums[i]), 0, -440); g.restore(); }
+        g.fillStyle = '#5a2c10'; g.beginPath(); g.arc(c, c, 380, 0, 7); g.fill(); g.strokeStyle = '#e8b830'; g.lineWidth = 8; g.beginPath(); g.arc(c, c, 380, 0, 7); g.stroke();
+        for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; g.strokeStyle = 'rgba(232,184,48,.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(c + Math.cos(a) * 380, c + Math.sin(a) * 380); g.lineTo(c + Math.cos(a) * 488, c + Math.sin(a) * 488); g.stroke(); }
+        const gr = g.createRadialGradient(c, c, 10, c, c, 230); gr.addColorStop(0, '#fff2b0'); gr.addColorStop(0.35, '#e0a820'); gr.addColorStop(1, '#6a4200'); g.fillStyle = gr; g.beginPath(); g.arc(c, c, 230, 0, 7); g.fill();
+        for (let i = 0; i < 4; i++) { g.save(); g.translate(c, c); g.rotate(i * Math.PI / 2); g.fillStyle = '#f4d060'; g.fillRect(-10, -330, 20, 330); g.beginPath(); g.arc(0, -330, 26, 0, 7); g.fill(); g.restore(); } });
+      F.wheel = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.MeshBasicMaterial({ map: wt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      F.wheel.rotation.x = -Math.PI / 2; F.wheel.renderOrder = 1; F.wheel.visible = false; scene.add(F.wheel); CUT_ROOTS.push(F.wheel);
+      F.wring = CUTP.ring(0xffd24a);
+      // ---- neon signs round the court ----
+      const neon = (txt, col, sub) => CUTP.canvas(1024, 320, (g, w, h) => { g.clearRect(0, 0, w, h); g.lineJoin = 'round';
+        g.strokeStyle = col; g.lineWidth = 10; g.shadowColor = col; g.shadowBlur = 26; g.strokeRect(30, 30, w - 60, h - 60); g.strokeRect(30, 30, w - 60, h - 60);
+        g.font = '900 150px Impact, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeText(txt, w / 2, h / 2 + (sub ? -20 : 6)); g.shadowBlur = 40; g.fillStyle = '#fff'; g.globalAlpha = 0.9; g.fillText(txt, w / 2, h / 2 + (sub ? -20 : 6));
+        if (sub) { g.globalAlpha = 1; g.font = 'bold 48px Arial'; g.fillStyle = col; g.fillText(sub, w / 2, h - 70); } });
+      F.signs = [[neon('LUCKY 7', '#ff2e6e', '★ ★ ★'), -9.5, 4.5, 4.2], [neon('ALL IN', '#2ee8ff'), 9.5, 4.5, 4.2], [neon('JACKPOT', '#ffd23c', 'THE HOUSE NEVER SAW HIM COMING'), 0, 19.5, 5.0]].map(([tx, x, z, y]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+        m.userData.p = [x, z, y]; m.visible = false; scene.add(m); CUT_ROOTS.push(m); return m; });
+      // ---- the cards: a riffle of backs, and the one he flicks - the 7 of diamonds ----
+      const back = CUTP.canvas(128, 176, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a0f22'; g.fillRect(7, 7, w - 14, h - 14); g.strokeStyle = '#e8b830'; g.lineWidth = 2;
+        for (let i = -h; i < w + h; i += 12) { g.beginPath(); g.moveTo(i, 7); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i, h - 7); g.lineTo(i + h, 0); g.stroke(); } g.strokeRect(12, 12, w - 24, h - 24); });
+      const face = CUTP.canvas(256, 352, (g, w, h) => { g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a43a'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
+        g.fillStyle = '#d0101c'; g.font = '900 56px Georgia, serif'; g.textAlign = 'center'; g.fillText('7', 34, 66); g.fillText('♦', 34, 116);
+        g.save(); g.translate(w, h); g.rotate(Math.PI); g.fillText('7', 34, 66); g.fillText('♦', 34, 116); g.restore();
+        g.font = '900 190px Georgia, serif'; g.textBaseline = 'middle'; g.fillText('7', w / 2, h / 2 - 4); g.font = '64px Georgia, serif'; g.fillText('♦', w / 2 + 58, h / 2 + 70); });
+      const cm = new THREE.MeshStandardMaterial({ map: back, roughness: 0.5, side: THREE.DoubleSide }), cg = new THREE.PlaneGeometry(0.063, 0.088);
+      F.cards = new THREE.Group(); F.cards.visible = false; scene.add(F.cards); CUT_ROOTS.push(F.cards);
+      F.cardL = []; for (let i = 0; i < NCARD; i++) { const m = new THREE.Mesh(cg, cm); m.visible = false; F.cards.add(m); F.cardL.push(m); }
+      F.decks = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.092, 0.02), [cm, cm, cm, cm, cm, cm]); F.cards.add(m); return m; });
+      F.hero = new THREE.Group(); const hf = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: face })), hb = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: back })); hb.rotation.y = Math.PI; hf.position.z = 0.0004; F.hero.add(hf, hb); F.hero.visible = false; scene.add(F.hero); CUT_ROOTS.push(F.hero);
+      // ---- the coin ----
+      const cf = CUTP.canvas(256, 256, (g, w, h) => { const c = w / 2, gr = g.createRadialGradient(c * 0.8, c * 0.7, 10, c, c, c); gr.addColorStop(0, '#fff3b8'); gr.addColorStop(0.45, '#f2c040'); gr.addColorStop(1, '#a86e08'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#8a5a04'; g.lineWidth = 8; g.beginPath(); g.arc(c, c, c - 14, 0, 7); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(c, c, c - 30, 0, 7); g.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillStyle = '#8a5a04'; g.beginPath(); g.arc(c + Math.cos(a) * (c - 22), c + Math.sin(a) * (c - 22), 4, 0, 7); g.fill(); }
+        g.font = '900 140px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7a4c02'; g.fillText('7', c + 4, c + 8); g.fillStyle = '#ffe48a'; g.fillText('7', c, c + 4); });
+      const cg2 = new THREE.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.55, roughness: 0.3, emissive: 0x6a4600 }), cfm = new THREE.MeshStandardMaterial({ map: cf, metalness: 0.45, roughness: 0.32, emissive: 0xffffff, emissiveMap: cf, emissiveIntensity: 0.35 });
+      F.coin = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.006, 28), [cg2, cfm, cfm]); F.coin.visible = false; scene.add(F.coin); CUT_ROOTS.push(F.coin);
       F.glint = CUTP.add(new THREE.SphereGeometry(0.09, 12, 8), 0xfff0b0, 0.5);
-      F.rain = FXK.parts(1400, 'square'); F.spark = FXK.parts(400, 'add');
+      // ---- coins, chips, sparkle, fireworks ----
+      F.rain = FXK.parts(1400, 'square'); F.chips = FXK.parts(700, 'chip'); F.spark = FXK.parts(400, 'add'); F.fw = FXK.parts(1600, 'add');
     },
-    objects: () => [F.mach, F.coin, F.glint, F.rain.pts, F.spark.pts, ...F.beams],
+    objects: () => [F.mach, F.coin, F.glint, F.rain.pts, F.chips.pts, F.spark.pts, F.fw.pts, F.wheel, F.wring, F.pool, F.cards, F.hero, ...F.beams, ...F.signs],
     textures: () => [...F.texS, ...F.texB],
     start(X) {
-      for (const o of spec.objects()) o.visible = false; F.rain.clear(); F.spark.clear(); F.rain.pts.visible = F.spark.pts.visible = true;
-      for (const r of reels) { r.pos = Math.floor(Math.random() * SYM); r.v = 0; r.stopAt = -1; } X.ext.lastP = [0, 0, 0];
+      for (const o of spec.objects()) o.visible = false; for (const p of [F.rain, F.chips, F.spark, F.fw]) { p.clear(); p.pts.visible = true; }
+      for (const r of reels) { r.pos = Math.floor(Math.random() * SYM); r.v = 0; r.stopAt = -1; } X.ext.lastP = [0, 0, 0]; X.ext.fw = [24.25, 24.6, 25.0, 25.4, 25.9, 26.3, 26.8]; X.ext.card = -1;
       F.reelM.forEach((m, i) => { m.material.map = F.texS[i]; m.material.needsUpdate = true; });
-      FXK.eyes(models[X.hi], 0xffc83a, false); FXK.prepEyes(models[X.hi], 0xffc83a);
+      FXK.eyes(models[X.hi], 0xffc83a, false); FXK.prepEyes(models[X.hi], 0xffc83a); FXK.shades(models[X.hi], false);
+      { const M = models[X.hi]; if (M && M.racket) M.racket.visible = false; } // (his racket down - his hands are busy)
       X.moveTo(X.E, 0.3, 12.2); if (X.O) X.moveTo(X.O, -0.5, -12.2);
       for (const i of [0, 1]) if (models[i]) { models[i].cutYaw = i === X.hi ? (X.sz > 0 ? Math.PI : 0) : (X.sz > 0 ? 0 : Math.PI); models[i].cutSnap = true; models[i].rpos = null; }
     },
     update(X, t, dt, dt0) {
-      const E = X.E, O = X.O, M0 = models[X.hi];
+      const E = X.E, O = X.O, M0 = models[X.hi], sz = X.sz;
       X.moveTo(E, 0.3, 12.2); if (O) X.moveTo(O, -0.5, -12.2);
-      // the coin: in his hand, flipped, hanging at the top, falling back into his hand
-      if (M0) { const Ar = (E.hand || 1) === 1 ? M0.armL : M0.armR; M0.root.updateMatrixWorld(true); Ar.hand.localToWorld(coin0.set(0, -0.095, 0.035)); } else X.hand(X.hi, coin0, E.hand);
-      const inHand = (t > 1.8 && t < 4.6) || t > 23.3;
-      if (X.once('c0', 1.8)) { CUTSYN.ting(1); }
-      if (X.once('flip', 4.6)) { CUTSYN.ting(1.2); try { AU.whoosh(0); } catch (e) {} X.ext.fx = coin0.clone(); }
-      if (X.once('shades', 24.1)) { FXK.shades(models[X.hi], true); CUTSYN.ting(1.4); CUTSYN.shing(); X.hit.shT = t; } // (v247: shades on)
-      if (X.once('catch', 23.3)) { CUTSYN.ting(0.9); for (let k = 0; k < 20; k++) F.spark.emit(coin0.x, coin0.y, coin0.z, (Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0.06, 1, 1, 0.9, 0.5, 1, 0.6, 0.1); }
-      F.coin.visible = t > 1.8 && t < 26.6 && (inHand || !!X.ext.fx); F.glint.visible = false;
+      if (M0) { M0.root.updateMatrixWorld(true); M0.armR.hand.localToWorld(hR.set(0, -0.085, 0.01)); M0.armL.hand.localToWorld(hL.set(0, -0.085, 0.01)); M0.armL.hand.localToWorld(coin0.set(-0.02, -0.095, 0.03)); }
+      // ---- the riffle: cards arcing from his right hand to his left ----
+      const riffle = t > 0.6 && t < 4.7; F.cards.visible = riffle;
+      if (riffle) {
+        let launched = 0;
+        F.cardL.forEach((m, k) => { const t0 = cardT0 + k * cardDT, u = (t - t0) / cardFly; if (u < 0 || u > 1) { m.visible = false; if (u > 1) launched++; return; } launched++;
+          m.visible = true; const mid = Vt.addVectors(hR, hL).multiplyScalar(0.5); mid.y += 0.2; mid.x += 0.04 * sz; const a = 1 - u;
+          m.position.set(a * a * hR.x + 2 * a * u * mid.x + u * u * hL.x, a * a * hR.y + 2 * a * u * mid.y + u * u * hL.y, a * a * hR.z + 2 * a * u * mid.z + u * u * hL.z);
+          m.lookAt(camera.position); m.rotateZ((u - 0.5) * 2.2); m.rotateX(0.6 * Math.sin(u * Math.PI)); });
+        if (X.once('riffle', cardT0)) X.ext.rif = 0;
+        if (launched > (X.ext.rif || 0)) { X.ext.rif = launched; CUTSYN.tick(0.55); }
+        const nR = Math.max(0, NCARD - launched), nL = Math.min(NCARD, launched);
+        F.decks[0].visible = nR > 0 && t < 4.2; F.decks[0].position.copy(hR); F.decks[0].scale.set(1, 1, 0.3 + 0.7 * nR / NCARD); F.decks[0].lookAt(camera.position);
+        F.decks[1].visible = t < 4.2; F.decks[1].position.copy(hL); F.decks[1].scale.set(1, 1, 0.3 + 0.7 * nL / NCARD); F.decks[1].lookAt(camera.position);
+      }
+      // ---- the flick: the 7 of diamonds spins at the camera and fills the screen ----
+      F.hero.visible = t > 4.25 && t < 5.4;
+      if (F.hero.visible) { const u = _cseg(t, 4.25, 5.35), P0 = hR, P1 = X.C(0.35, 10.75, 1.42, Vu); F.hero.position.set(P0.x + (P1.x - P0.x) * u, P0.y + (P1.y - P0.y) * u + 0.12 * Math.sin(u * Math.PI), P0.z + (P1.z - P0.z) * u); F.hero.lookAt(camera.position); F.hero.rotateZ(t * 9 * (1 - u * 0.9)); F.hero.scale.setScalar(1); }
+      if (X.once('flick', 4.25)) { try { AU.whoosh(0); } catch (e) {} CUTSYN.tick(1.5); }
+      // ---- the lights go out, bank by bank; one spotlight ----
+      for (const [k, tl] of [['o1', 5.45], ['o2', 5.7], ['o3', 5.95]]) if (X.once(k, tl)) { CUTSYN.thump(1, 42); if (k === 'o3') CUTSYN.boom(0.6); }
+      // ---- the coin: between his fingers, flipped, hanging at the top, falling back into his hand, flicked at you ----
+      const inHand = (t > 5.6 && t < 7.75) || (t > 27.5 && t < 30.95);
+      if (X.once('c0', 5.6)) CUTSYN.ting(1);
+      if (X.once('flip', 7.75)) { CUTSYN.ting(1.2); try { AU.whoosh(0); } catch (e) {} X.ext.fx = coin0.clone(); }
+      if (X.once('catch', 27.5)) { CUTSYN.ting(0.9); for (let k = 0; k < 24; k++) F.spark.emit(coin0.x, coin0.y, coin0.z, (Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0.06, 1, 1, 0.9, 0.5, 1, 0.6, 0.1); }
+      if (X.once('shades', 28.55)) { FXK.shades(models[X.hi], true); CUTSYN.ting(1.4); CUTSYN.shing(); X.flash('#fff3c0', 0.35); }
+      if (X.once('toss', 30.95)) { CUTSYN.ting(1.3); try { AU.whoosh(0); } catch (e) {} X.ext.tf = coin0.clone(); }
+      F.coin.visible = (t > 5.6 && t < 32.4) && (inHand || !!X.ext.fx); F.glint.visible = false;
       if (F.coin.visible) {
         if (inHand) { F.coin.position.copy(coin0); F.coin.rotation.set(0.3, 0, 0.2); }
-        else { const f0 = X.ext.fx, top = f0.y + 8.5, up = _cseg(t, 4.6, 7.4), dn = _cseg(t, 22.6, 23.3);
-          const y = t < 7.4 ? f0.y + (top - f0.y) * (1 - Math.pow(1 - up, 2)) : t < 22.6 ? top : top + (coin0.y - top) * dn * dn;
-          F.coin.position.set(f0.x + (coin0.x - f0.x) * dn, y, f0.z + (coin0.z - f0.z) * dn); F.coin.rotation.set(t < 7.4 || t > 22.6 ? t * 31 : 0.0, 0, t < 7.4 ? 0.2 : 0); }
-        if (X.shot <= 3 && t > 1.8) { F.glint.visible = true; F.glint.position.copy(F.coin.position); F.glint.scale.setScalar(X.shot === 3 ? 0.4 : 0.5); F.glint.material.opacity = 0.2 + 0.35 * Math.max(0, Math.sin(t * 19)); }
-        if (!inHand && (t < 7.4 || t > 22.6) && Math.random() < 0.8) F.spark.emit(F.coin.position.x, F.coin.position.y, F.coin.position.z, (Math.random() - 0.5) * 0.3, -0.2, (Math.random() - 0.5) * 0.3, 0.6, 0.05, 1, 1, 0.92, 0.5, 1, 0.6, 0.1); } // (a trail of sparkle behind it)
-      if (X.once('apex', 7.45)) { CUTSYN.tone('sine', 60, 50, 1.5, 0.3); }
-      if (X.once('dark', 8.55)) { CUTSYN.thump(1, 44); CUTSYN.boom(0.6); }
-      // the machine
-      const mk = t < 9.1 ? 0 : t < 26.6 ? _cseg(t, 9.1, 9.6) : 1 - _cseg(t, 26.6, 27.6);
-      F.mach.visible = mk > 0.01; if (F.mach.visible) { X.C(0, -2.0, 9.6, Vt); F.mach.position.copy(Vt); F.mach.position.y += 6 * _cseg(t, 26.6, 27.6); F.mach.rotation.set(0, X.sz > 0 ? 0 : Math.PI, 0); F.mach.scale.setScalar(0.2 + 0.8 * (1 - Math.pow(1 - mk, 3)) + 0.04 * Math.max(0, Math.sin((t - 9.1) * 10)) * (1 - _cseg(t, 9.1, 10.2)));
-        F.glow.material.uniforms.uA.value = mk * (t > 20.5 ? 0.7 + 0.3 * Math.sin(t * 14) : 0.35); }
-      if (X.once('mach', 9.1)) { CUTSYN.boom(1); CUTSYN.whoomp(true); X.flash('#ffe08a', 0.8); X.shake = 0.6; X.punch(); CUTSYN.fanfare(0.5); }
-      // the bulbs: chasing round the frame; all flashing on the jackpot
-      if (F.mach.visible) { const n = F.bulbs.length, ph = Math.floor(t * (t > 20.5 ? 0 : 14)); F.bulbs.forEach((b, i) => { const on1 = t > 20.5 ? Math.sin(t * 18) > 0 : (i + ph) % 4 === 0; b.material = on1 ? F.bOn : F.bOff; }); }
-      // the reels: spinning from 10.0; the lever at 13.2; they stop at 7, 7 ... 7
-      if (X.once('spin', 10.0)) { reels.forEach((r, i) => { r.v = 0.01; }); }
-      if (X.once('lever', 13.2)) { CUTSYN.clunk(); X.shake = 0.3; }
-      F.lever.rotation.z = -0.9 * _cseg(t, 12.9, 13.2) * (1 - _cseg(t, 13.5, 14.2));
+        else if (t >= 30.95 && X.ext.tf) { const u = _cseg(t, 30.95, 32.3), e = 1 - Math.pow(1 - u, 1.6), f0 = X.ext.tf; Vu.subVectors(X.C(0.3, 12.2, 1.42, Vw), camera.position).normalize().multiplyScalar(0.075).add(camera.position); // (it ends a hand's width in front of the lens, face-on)
+          F.coin.position.set(f0.x + (Vu.x - f0.x) * e, f0.y + (Vu.y - f0.y) * e + 0.22 * Math.sin(e * Math.PI), f0.z + (Vu.z - f0.z) * e);
+          F.coin.lookAt(camera.position); F.coin.rotateX(Math.PI / 2 + (1 - e) * t * 24); } // (tumbling end over end... settling face-on)
+        else { const f0 = X.ext.fx, top = f0.y + 8.5, up = _cseg(t, 7.75, 10.3), dn = _cseg(t, 26.8, 27.5);
+          const y = t < 10.3 ? f0.y + (top - f0.y) * (1 - Math.pow(1 - up, 2)) : t < 26.8 ? top : top + (coin0.y - top) * dn * dn;
+          F.coin.position.set(f0.x + (coin0.x - f0.x) * dn, y, f0.z + (coin0.z - f0.z) * dn); F.coin.rotation.set(t < 10.3 || t > 26.8 ? t * 31 : 0.0, 0, t < 10.3 ? 0.2 : 0); }
+        if ((X.shot === 4 || X.shot === 5) && t > 5.6) { F.glint.visible = true; F.glint.position.copy(F.coin.position); F.glint.scale.setScalar(X.shot === 5 ? 0.4 : 0.35); F.glint.material.opacity = 0.2 + 0.35 * Math.max(0, Math.sin(t * 19)); }
+        if (!inHand && (t < 10.3 || t > 26.8) && Math.random() < 0.8) F.spark.emit(F.coin.position.x, F.coin.position.y, F.coin.position.z, (Math.random() - 0.5) * 0.3, -0.2, (Math.random() - 0.5) * 0.3, 0.6, 0.05, 1, 1, 0.92, 0.5, 1, 0.6, 0.1); }
+      if (X.once('apex', 10.35)) CUTSYN.tone('sine', 60, 50, 1.5, 0.3);
+      // ---- the casino: the wheel spreads out of the court under him, chips burst up, neon flickers on ----
+      if (X.once('casino', 11.65)) { CUTSYN.boom(1); CUTSYN.whoomp(true); X.flash('#ffd23c', 0.8); X.shake = 0.7; X.punch(); CUTSYN.fanfare(0.5);
+        for (let k = 0; k < 260; k++) { const a = Math.random() * 6.28, r = Math.random() * 1.5, sp = 3 + Math.random() * 6; const cc = [[0.85, 0.1, 0.12], [0.1, 0.3, 0.85], [0.08, 0.08, 0.09], [0.1, 0.6, 0.25], [0.92, 0.9, 0.85]][k % 5];
+          F.chips.emit(E.pos.x + Math.cos(a) * r, 0.1, E.pos.z + Math.sin(a) * r, Math.cos(a) * sp * 0.5, 5 + Math.random() * 7, Math.sin(a) * sp * 0.5, 3.2 + Math.random(), 0.07 + Math.random() * 0.03, 1, cc[0], cc[1], cc[2]); } }
+      const wr = wheelR(t); F.wheel.visible = wr > 0.02; if (F.wheel.visible) { F.wheel.position.set(E.pos.x, 0.014, E.pos.z); F.wheel.scale.setScalar(wr); F.wheel.rotation.z = -t * (t > CLICK ? 0.9 : 0.35); }
+      F.wring.visible = wr > 0.02 && t < 14; if (F.wring.visible) { F.wring.position.set(E.pos.x, 0.03, E.pos.z); F.wring.rotation.set(-Math.PI / 2, 0, 0); F.wring.scale.setScalar(wr * 1.02 + 0.3); F.wring.material.opacity = 0.9 * (1 - _cseg(t, 12.7, 14)); }
+      F.signs.forEach((m, i) => { const on1 = 12.9 + i * 0.45; m.visible = t > on1 && t < 32; if (!m.visible) return; const [x, z, y] = m.userData.p; X.C(x, z, y, Vt); m.position.copy(Vt); X.C(0, 6, 1.5, Vu); m.lookAt(Vu.x, y, Vu.z);
+        const fl = t < on1 + 0.5 ? (Math.random() < 0.55 ? 1 : 0.1) : 1; m.material.opacity = fl * (t > CLICK + 0.2 && t < 27 ? 0.6 + 0.4 * (Math.sin(t * 16 + i) > 0 ? 1 : 0) : 0.95) * (1 - _cseg(t, 31.2, 32));
+        if (X.once('sign' + i, on1)) { CUTSYN.noise(0.25, 'bandpass', 120, 3, 0.25); CUTSYN.zap(0.6); } });
+      // ---- the machine rising out of the court beyond the net ----
+      const my = machY(t); F.mach.visible = t > 13.2 && t < 32; if (F.mach.visible) { X.C(0, -3.0, my, Vt); F.mach.position.copy(Vt); F.mach.rotation.set(0, sz > 0 ? 0 : Math.PI, 0); F.mach.scale.setScalar(1);
+        F.glow.material.uniforms.uA.value = (t > CLICK ? 0.7 + 0.3 * Math.sin(t * 14) : 0.35) * _cseg(t, 13.6, 14.6); }
+      if (X.once('rise', 13.2)) { X.ext.rum = X.keep(CUTSYN.rumble()); if (X.ext.rum) X.ext.rum.set(0.8, 0.3); X.shake = 0.5; }
+      if (X.ext.rum && X.once('rised', 14.6)) { X.ext.rum.set(0.0002, 0.8); CUTSYN.boom(1); X.shake = 0.8; X.flash('#ffe08a', 0.5);
+        for (let k = 0; k < 120; k++) { X.C((Math.random() - 0.5) * 9, -3 + (Math.random() - 0.5) * 2, 0.05, Vt); const g = 0.4 + Math.random() * 0.2; F.rain.emit(Vt.x, 0.05, Vt.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 4, (Math.random() - 0.5) * 4, 1.6, 0.08 + Math.random() * 0.08, 0.9, g, g * 0.9, g * 0.8); } } // (dust and bits of court thrown up)
+      if (t > 13.2 && t < 14.6) for (let i = 0; i < 3; i++) if (Math.random() < 80 * dt0 / 3) { X.C((Math.random() - 0.5) * 9.5, -3 + (Math.random() - 0.5) * 1.5, 0.05, Vt); const g = 0.45; F.rain.emit(Vt.x, 0.05, Vt.z, (Math.random() - 0.5) * 2, 1 + Math.random() * 3, (Math.random() - 0.5) * 2, 1.2, 0.06 + Math.random() * 0.06, 0.8, g, g * 0.92, g * 0.85); }
+      if (F.mach.visible) { const ph = Math.floor(t * 14); F.bulbs.forEach((b, i) => { const on1 = t > CLICK ? Math.sin(t * 18) > 0 : (i + ph) % 4 === 0; b.material = on1 ? F.bOn : F.bOff; }); }
+      // ---- the lever; the reels: 7 ... 7 ... one short ... 7 ----
+      if (X.once('lever', 16.4)) { CUTSYN.clunk(); X.shake = 0.35; reels.forEach(r => { r.v = 0.01; r.stopAt = -1; }); X.ext.spin = true; }
+      F.lever.rotation.z = -0.9 * _cseg(t, 16.3, 16.42) * (1 - _cseg(t, 17.0, 17.6));
       reels.forEach((r, i) => {
-        if (t < 10) return;
-        if (r.stopAt < 0 && t >= stops[i] - (i === 2 ? 2.8 : 0.7)) { r.stopAt = i === 2 ? 19.7 : stops[i]; r.from = r.pos; r.t0 = t; let to = Math.ceil(r.pos) + (i === 2 ? 9 : 4); while (((to % SYM) + SYM) % SYM !== 0) to++; r.to = i === 2 ? to - 1 : to; r.vk = r.v; } // (v247: the last reel stops one short - on the diamond...)
-        if (i === 2 && r.stopAt > 0 && r.stopAt < 20 && t >= 20.35) { r.from = r.pos; r.t0 = t; r.stopAt = 20.5; r.to = Math.round(r.pos) + 1; } // (...holds... and clicks on to the 7)
+        if (!X.ext.spin) return;
+        if (r.stopAt < 0 && t >= stops[i] - (i === 2 ? 2.5 : 0.7)) { r.stopAt = i === 2 ? NEAR : stops[i]; r.from = r.pos; r.t0 = t; let to = Math.ceil(r.pos) + (i === 2 ? 9 : 4); while (((to % SYM) + SYM) % SYM !== 0) to++; r.to = i === 2 ? to - 1 : to; } // (the last one stops one short - the diamond...)
+        if (i === 2 && r.stopAt > 0 && r.stopAt < stops[2] - 0.05 && t >= CLICK) { r.from = r.pos; r.t0 = t; r.stopAt = stops[2]; r.to = Math.round(r.pos) + 1; } // (...holds... and clicks on to the 7)
         if (r.stopAt < 0) { r.v = Math.min(18, r.v + dt * 30); r.pos += r.v * dt; }
         else { const u = r.stopAt > r.t0 ? Math.min(1, (t - r.t0) / (r.stopAt - r.t0)) : 1, e = i === 2 ? 1 - Math.pow(1 - u, 3.2) : 1 - Math.pow(1 - u, 2.2), over = u >= 1 ? Math.sin(Math.min(1, (t - r.stopAt) / 0.25) * Math.PI) * 0.12 * (1 - Math.min(1, (t - r.stopAt) / 0.25)) : 0;
           const np = r.from + (r.to - r.from) * e - over; r.v = (np - r.pos) / Math.max(1e-4, dt); r.pos = np; }
         const tx = F.reelM[i].material; const fast = Math.abs(r.v) > 9; if ((tx.map === F.texB[i]) !== fast) { tx.map = fast ? F.texB[i] : F.texS[i]; tx.needsUpdate = true; }
-        tx.map.offset.y = 0.6 - 0.2 * r.pos; // (the middle row shows symbol round(pos) % 5)
-        const cell = Math.floor(r.pos + 0.5); if (cell !== X.ext.lastP[i]) { X.ext.lastP[i] = cell; if (Math.abs(r.v) < 14 && (X.shot >= 6 || i === 2)) CUTSYN.tick(i === 2 ? 1.3 : 0.7); }
-        if (i === 2 && X.once('nearmiss', 19.7)) { CUTSYN.tick(2); CUTSYN.tone('sine', 220, 180, 0.5, 0.25); X.shake = 0.15; }
+        tx.map.offset.y = 0.6 - 0.2 * r.pos;
+        const cell = Math.floor(r.pos + 0.5); if (cell !== X.ext.lastP[i]) { X.ext.lastP[i] = cell; if (Math.abs(r.v) < 14) CUTSYN.tick(i === 2 ? 1.3 : 0.7); }
+        if (i === 2 && X.once('nearmiss', NEAR)) { CUTSYN.tick(2); CUTSYN.tone('sine', 220, 170, 0.6, 0.25); X.shake = 0.15; }
         if (X.once('stop' + i, stops[i])) { CUTSYN.ding(i === 2 ? 1.5 : 1 + 0.12 * i); CUTSYN.boom(i === 2 ? 1 : 0.4); X.shake = i === 2 ? 0.9 : 0.2; if (i < 2) X.flash('#ffe9a0', 0.35); }
       });
-      // the jackpot: gold everywhere, coins pouring out of the sky
-      if (X.once('jack', 20.5)) { CUTSYN.fanfare(1); CUTSYN.boom(1); CUTSYN.whoomp(); X.flash('#ffd23c', 1); X.punch(); X.shake = 1.0; FXK.eyes(models[X.hi], 0xffc83a, true); }
-      if (t > 20.5 && t < 26.4) { const rate = t < 22 ? 600 : 260; X.C(0, -2.0, 9.6, Vu);
-        for (let i = 0; i < 8; i++) if (Math.random() < rate * dt0 / 8) { const fromM = Math.random() < 0.45, g = 0.75 + Math.random() * 0.25;
-          if (fromM) F.rain.emit(Vu.x + (Math.random() - 0.5) * 8, Vu.y + (Math.random() - 0.5) * 4, Vu.z + 0.4 * X.sz, (Math.random() - 0.5) * 8, 2 + Math.random() * 5, (3 + Math.random() * 8) * X.sz, 3.5, 0.07 + Math.random() * 0.06, 1, g, g * 0.78, g * 0.22, g * 0.8, g * 0.55, 0.05);
+      // ---- JACKPOT: fireworks, a coin geyser, chips everywhere ----
+      if (X.once('jack', stops[2])) { CUTSYN.fanfare(1); CUTSYN.boom(1); CUTSYN.whoomp(); X.flash('#ffd23c', 1); X.punch(); X.shake = 1.0; FXK.eyes(models[X.hi], 0xffc83a, true); }
+      while (X.ext.fw.length && t >= X.ext.fw[0]) { X.ext.fw.shift(); X.C((Math.random() - 0.5) * 16, -3 + (Math.random() - 0.5) * 10, 13 + Math.random() * 7, Vw); const pal = [[1, 0.82, 0.3], [1, 0.3, 0.4], [0.4, 0.95, 1], [1, 1, 1]][Math.floor(Math.random() * 4)];
+        for (let k = 0; k < 170; k++) { const th = Math.random() * 6.28, ph2 = Math.acos(2 * Math.random() - 1), sp = 6 + Math.random() * 3; F.fw.emit(Vw.x, Vw.y, Vw.z, Math.sin(ph2) * Math.cos(th) * sp, Math.cos(ph2) * sp, Math.sin(ph2) * Math.sin(th) * sp, 1.3 + Math.random() * 0.6, 0.22 + Math.random() * 0.12, 1, pal[0], pal[1], pal[2], pal[0] * 0.6, pal[1] * 0.3, pal[2] * 0.2); }
+        CUTSYN.noise(0.5, 'lowpass', 900, 0.7, 0.35); CUTSYN.noise(0.9, 'highpass', 3000, 0.7, 0.08, 0.05); }
+      F.fw.step(dt0, -1.6, 1.4, -0.4, 0);
+      if (t > stops[2] && t < 30.4) { const rate = t < 25.5 ? 650 : 220; F.mach.localToWorld(Vu.set(0, -3.4, 0.9));
+        for (let i = 0; i < 8; i++) if (Math.random() < rate * dt0 / 8) { const fromM = Math.random() < 0.55, g = 0.75 + Math.random() * 0.25;
+          if (fromM) F.rain.emit(Vu.x + (Math.random() - 0.5) * 3, Vu.y, Vu.z, (Math.random() - 0.5) * 5, 7 + Math.random() * 7, (2 + Math.random() * 6) * sz, 3.5, 0.08 + Math.random() * 0.06, 1, g, g * 0.78, g * 0.22, g * 0.8, g * 0.55, 0.05);
           else { X.C((Math.random() - 0.5) * 16, 4 + Math.random() * 12, 8 + Math.random() * 6, Vt); F.rain.emit(Vt.x, Vt.y, Vt.z, (Math.random() - 0.5) * 0.8, -1 - Math.random() * 2, (Math.random() - 0.5) * 0.8, 3.2, 0.06 + Math.random() * 0.05, 1, g, g * 0.78, g * 0.22, g * 0.8, g * 0.55, 0.05); } }
-        if (Math.random() < dt0 * 6) CUTSYN.coins(3); }
-      F.rain.step(dt0, 0, 0.05, 0, 9.8);
-      if (t > 22.6 && t < 26.4) for (let i = 0; i < 2; i++) if (Math.random() < 50 * dt0 / 2) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.3; F.spark.emit(E.pos.x + Math.cos(a) * r, 0.2 + Math.random() * 1.7, E.pos.z + Math.sin(a) * r, 0, 0.6, 0, 0.8, 0.09, 1, 1, 0.85, 0.3, 1, 0.55, 0.05); }
+        if (Math.random() < dt0 * 7) CUTSYN.coins(3); }
+      if (X.once('chipboom', stops[2] + 0.05)) for (let k = 0; k < 300; k++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 7; const cc = [[0.85, 0.1, 0.12], [0.1, 0.3, 0.85], [0.08, 0.08, 0.09], [0.1, 0.6, 0.25], [0.92, 0.9, 0.85]][k % 5];
+        F.chips.emit(E.pos.x + Math.cos(a) * 2, 0.1, E.pos.z + Math.sin(a) * 2, Math.cos(a) * sp, 6 + Math.random() * 8, Math.sin(a) * sp, 3.5, 0.07 + Math.random() * 0.03, 1, cc[0], cc[1], cc[2]); }
+      F.rain.step(dt0, 0, 0.05, 0, 9.8); F.chips.step(dt0, 0, 0.08, 0, 9.8);
+      if (t > 24 && t < 31) for (let i = 0; i < 2; i++) if (Math.random() < 50 * dt0 / 2) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.3; F.spark.emit(E.pos.x + Math.cos(a) * r, 0.2 + Math.random() * 1.7, E.pos.z + Math.sin(a) * r, 0, 0.6, 0, 0.8, 0.09, 1, 1, 0.85, 0.3, 1, 0.55, 0.05); }
       F.spark.step(dt0, 0.4, 0.8, 0.2, 0);
-      // the spotlights
-      const bk = t < 9.1 ? 0 : t < 26.4 ? _cseg(t, 9.1, 9.8) : 1 - _cseg(t, 26.4, 27.2);
-      F.beams.forEach((m, i) => { m.visible = bk > 0.01; if (!m.visible) return; const sx = i < 2 ? -1 : 1, szz = i % 2 ? -1 : 1; m.position.set(sx * 22, 34, szz * 30); const a = t * (0.7 + 0.15 * i) + i * 1.7;
-        X.C(Math.sin(a) * 7, -2 + Math.cos(a * 0.8) * 9, 6, Vt); if (t > 20.5) X.C(0, -2, 9.6, Vt); if (t > 22.6) Vt.set(E.pos.x + (i - 1.5) * 0.3, 0.4, E.pos.z); /* (then all four find him) */ Vu.subVectors(m.position, Vt).normalize(); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), Vu); m.material.uniforms.uA.value = bk * (t > 20.5 ? 0.8 + 0.2 * Math.sin(t * 16 + i) : 0.7); });
+      // ---- the lights: one spotlight on him in the dark, the pool at his feet; four beams sweeping once the casino's up ----
+      F.beams.forEach((m, i) => {
+        const solo = i === 0 && t > 5.95 && t < 11.65, sweep = t > 11.65 && t < 31.6; m.visible = solo || sweep; if (!m.visible) return;
+        const sx = i < 2 ? -1 : 1, szz = i % 2 ? -1 : 1;
+        if (solo) { m.position.set(E.pos.x + 0.5, 30, E.pos.z + 2 * sz); Vt.set(E.pos.x, 0, E.pos.z); m.material.uniforms.uA.value = 0.9 * _cseg(t, 5.95, 6.2); }
+        else { m.position.set(sx * 22, 34, szz * 30); const a = t * (0.7 + 0.15 * i) + i * 1.7; X.C(Math.sin(a) * 7, -2 + Math.cos(a * 0.8) * 9, 6, Vt); if (t > stops[2]) X.C(0, -3, 6, Vt); if (t > 27) Vt.set(E.pos.x + (i - 1.5) * 0.3, 0.4, E.pos.z);
+          m.material.uniforms.uA.value = (t > stops[2] ? 0.8 + 0.2 * Math.sin(t * 16 + i) : 0.7) * _cseg(t, 11.65, 12.2) * (1 - _cseg(t, 31, 31.6)); }
+        Vu.subVectors(m.position, Vt).normalize(); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), Vu); });
+      const pk = t < 5.95 ? 0 : t < 11.65 ? _cseg(t, 5.95, 6.2) : t < 27 ? 0.35 : 0.6 * (1 - _cseg(t, 31, 31.8)); F.pool.visible = pk > 0.01; if (F.pool.visible) { F.pool.position.set(E.pos.x, 0.02, E.pos.z); F.pool.scale.setScalar(1.5); F.pool.material.uniforms.uA.value = pk; }
     },
     pose(X, i, h, Mo) {
       const t = X.t;
-      if (i !== X.hi) { FXK.stand(Mo, 1); Mo.neck.rotation.x -= 0.35 * _cseg(t, 9.2, 10.2) * (1 - _cseg(t, 26.2, 26.8)); return; } // (v247: the opponent stands and looks up at it)
-      Mo.neck.rotation.set(0, 0, 0); Mo.headG.rotation.set(0, 0, 0); FXK.stand(Mo, 1); // (v247: standing tall, racket hanging - not the ready crouch)
-      const hd = h.hand || 1, Ar = hd === 1 ? Mo.armL : Mo.armR, sd = hd === 1 ? 1 : -1;
-      if (t > 1.6 && t < 4.75) FXK.flick(Mo, _cseg(t, 1.6, 2.2) * (1 - _cseg(t, 4.6, 4.75) * 0.3), hd);
-      if (t >= 4.6 && t < 9) { const u = _cseg(t, 4.6, 5.0); FXK.sl(Ar.sh, -1.7, 0, -sd * 0.3, 1 - 0.6 * _cseg(t, 6.5, 8.5), 'XZY'); FXK.sl(Ar.elbow, -0.3 - 0.9 * (1 - u), 0, 0, 1 - 0.6 * _cseg(t, 6.5, 8.5)); Mo.neck.rotation.x -= 0.55 * _cseg(t, 4.7, 5.6); }
-      if (t >= 9 && t < 12.4) Mo.neck.rotation.x -= 0.5;
-      if (t >= 12.4 && t < 14.5) { const up = _cseg(t, 12.5, 12.9), dn = _cseg(t, 12.95, 13.2); FXK.sl(Ar.sh, -2.5 + 2.1 * dn, 0, -sd * 0.25, up * (1 - _cseg(t, 13.8, 14.5))); FXK.sl(Ar.elbow, -0.4 - 0.9 * dn, 0, 0, up * (1 - _cseg(t, 13.8, 14.5))); Mo.torso.rotation.x += 0.15 * dn; }
-      if (t > 17.2 && t < 20.6) { Mo.neck.rotation.x -= 0.35; FXK.sl(Ar.sh, -0.4, 0, -sd * 0.2, 0.5); }
-      if (t > 20.5 && t < 22.8) { const k = _cseg(t, 20.5, 20.9) * (1 - _cseg(t, 22.2, 22.8)); for (const [A2, s2] of [[Mo.armL, 1], [Mo.armR, -1]]) { FXK.sl(A2.sh, -2.6, 0, s2 * 0.35, k, 'XZY'); FXK.sl(A2.elbow, -0.25, 0, 0, k); } Mo.neck.rotation.x -= 0.35 * k; Mo.body.position.y += 0.08 * k * Math.abs(Math.sin(t * 9)); } // (both arms up, bouncing)
-      if (t >= 22.6 && t < 26.6) { const k = _cseg(t, 22.6, 23.0); FXK.flick(Mo, k * (1 - 0.5 * _cseg(t, 23.5, 24.2)), hd); Mo.neck.rotation.x -= 0.3 * k * (1 - _cseg(t, 23.3, 23.9)); }
+      if (i !== X.hi) { FXK.stand(Mo, 1); Mo.neck.rotation.x -= 0.4 * _cseg(t, 13.6, 14.6) * (1 - _cseg(t, 30.6, 31.2)); if (t > 11.7 && t < 13.5) Mo.neck.rotation.y += 0.6 * Math.sin((t - 11.7) * 2); return; } // (the opponent looks round at the casino, then up at the machine)
+      Mo.neck.rotation.set(0, 0, 0); Mo.headG.rotation.set(0, 0, 0); FXK.stand(Mo, 1);
+      const sl = FXK.sl;
+      // the riffle: both hands up in front of him, apart; the right a little higher
+      const rk = _cseg(t, 0.3, 0.8) * (1 - _cseg(t, 4.5, 5.0));
+      if (rk > 0) { for (const [Ar, sd] of [[Mo.armL, 1], [Mo.armR, -1]]) { sl(Ar.sh, sd > 0 ? -0.62 : -0.78, 0, -sd * 0.12, rk, 'XZY'); sl(Ar.elbow, sd > 0 ? -1.3 : -1.45, 0, 0, rk); sl(Ar.hand, 0.2, sd * 1.25, 0, rk); } Mo.neck.rotation.x += 0.3 * rk * (1 - _cseg(t, 3.4, 4.0)); }
+      if (t > 4.0 && t < 4.6) { const f = _cseg(t, 4.05, 4.3); sl(Mo.armR.sh, -1.25 + 0.2 * f, 0, 0.15, 1, 'XZY'); sl(Mo.armR.elbow, -1.2 + 0.9 * f, 0, 0, 1); sl(Mo.armR.hand, 0.6 - 1.2 * f, 0, 0, 1); } // (the flick)
+      // the coin held up between his fingers, then flipped
+      if (t > 5.5 && t < 7.8) FXK.flick(Mo, _cseg(t, 5.5, 6.0), 1);
+      if (t >= 7.75 && t < 11.6) { const u = _cseg(t, 7.75, 8.1); sl(Mo.armL.sh, -1.7, 0, -0.3, 1 - 0.6 * _cseg(t, 9.6, 11.2), 'XZY'); sl(Mo.armL.elbow, -0.3 - 0.9 * (1 - u), 0, 0, 1 - 0.6 * _cseg(t, 9.6, 11.2)); Mo.neck.rotation.x -= 0.55 * _cseg(t, 7.8, 8.6); }
+      if (t >= 11.6 && t < 15.0) { Mo.neck.rotation.x -= 0.3 * _cseg(t, 13.4, 14.4); for (const [Ar, sd] of [[Mo.armL, 1], [Mo.armR, -1]]) { sl(Ar.sh, 0.1, 0, sd * 0.45, _cseg(t, 11.65, 12.0) * (1 - _cseg(t, 12.8, 13.4)), 'XZY'); } } // (arms out as the wheel spreads under him)
+      // the lever: his left arm up... and yanked down; leaning into it
+      if (t >= 15.3 && t < 17.7) { const up = _cseg(t, 15.35, 15.7), dn = _cseg(t, 16.3, 16.42), k = up * (1 - _cseg(t, 17.1, 17.7)), cr = dn * (1 - 0.5 * _cseg(t, 16.6, 17.1));
+        sl(Mo.armL.sh, -2.75 + 3.3 * dn, 0, -0.15 + 0.5 * dn, k, 'XZY'); sl(Mo.armL.elbow, -0.25 - 0.1 * dn, 0, 0, k); sl(Mo.armL.hand, 0.2 - 0.6 * dn, 0, 0, k); // (a fist up high... yanked hard down and back past his hip)
+        sl(Mo.armR.sh, -0.55, 0, -0.3, k * cr, 'XZY'); sl(Mo.armR.elbow, -1.4, 0, 0, k * cr); // (the other fist comes up: YES)
+        Mo.torso.rotation.x += 0.34 * cr * k; Mo.chest.rotation.x += 0.12 * cr * k; Mo.body.position.y -= 0.1 * cr * k; Mo.neck.rotation.x -= 0.3 * up * (1 - dn) * k - 0.15 * cr * k;
+        for (const [L2, sd] of [[Mo.legL, 1], [Mo.legR, -1]]) { sl(L2.hip, -0.25, 0, sd * 0.06, k * cr); sl(L2.knee, 0.45, 0, 0, k * cr); } }
+      if (t > 20.2 && t < CLICK + 0.1) { Mo.neck.rotation.x -= 0.35; for (const [Ar, sd] of [[Mo.armL, 1], [Mo.armR, -1]]) { sl(Ar.sh, -0.85, 0, -sd * 0.25, 0.8, 'XZY'); sl(Ar.elbow, -1.9, 0, 0, 0.8); } } // (hands together under his chin)
+      // JACKPOT: both arms up, bouncing - then a fist pump
+      if (t > stops[2] && t < 27.2) { const k = _cseg(t, stops[2], stops[2] + 0.3) * (1 - _cseg(t, 26.6, 27.2)), pump = t > 25.4 ? Math.max(0, Math.sin((t - 25.4) * 9)) : 0;
+        sl(Mo.armL.sh, -2.6, 0, 0.35, k, 'XZY'); sl(Mo.armL.elbow, -0.25, 0, 0, k);
+        sl(Mo.armR.sh, -2.6 + 1.4 * pump, 0, -0.35, k, 'XZY'); sl(Mo.armR.elbow, -0.25 - 1.4 * pump, 0, 0, k);
+        Mo.neck.rotation.x -= 0.35 * k; Mo.body.position.y += 0.08 * k * Math.abs(Math.sin(t * 9)); }
+      // the catch; shades on (his hand up to his face); the coin held up; the flick at the camera
+      if (t >= 26.9 && t < 28.1) FXK.flick(Mo, _cseg(t, 26.9, 27.3), 1);
+      if (t >= 28.1 && t < 29.1) { const k = _cseg(t, 28.1, 28.45) * (1 - _cseg(t, 28.7, 29.1)); sl(Mo.armL.sh, -1.35, 0, -0.55, k, 'XZY'); sl(Mo.armL.elbow, -2.2, 0, 0, k); sl(Mo.armL.hand, 0.3, 0.6, 0, k); Mo.neck.rotation.x += 0.08 * k; }
+      if (t >= 29.0 && t < 33.1) { const k = _cseg(t, 29.0, 29.4), f = _cseg(t, 30.8, 31.0); FXK.flick(Mo, k, 1); sl(Mo.armL.sh, -1.25 - 0.3 * f, 0, -0.2, f, 'XZY'); sl(Mo.armL.elbow, -1.2 + 1.0 * f, 0, 0, f); Mo.neck.rotation.x -= 0.1 * k; }
     },
     camera(X, t, P, T) {
-      const E = X.E, k = (a, b) => _cseg(t, a, b), C = X.C;
+      const E = X.E, k = (a, b) => _cseg(t, a, b), C = X.C, sz = X.sz;
       switch (X.shot) {
-        case 1: { const u = k(0, 2.6); C(1.5 - 0.2 * u, 9.9 + 0.3 * u, 1.45, P); C(0.3, 12.2, 1.4, T); break; }
-        case 2: { X.hand(X.hi, T, E.hand); P.set(T.x + 0.3, T.y + 0.14, T.z - 0.42 * X.sz); X.roll = 0.04; break; }
-        case 3: { const c = F.coin.position; P.set(c.x + 0.7, Math.max(0.6, c.y - 0.9), c.z - 1.0 * X.sz); T.copy(c); X.roll = -0.05; break; }
-        case 4: { const c = F.coin.position, u = k(7.6, 9.0); P.set(c.x + 0.16 - 0.03 * u, c.y - 0.06, c.z - 0.2 * X.sz); T.copy(c); break; }
-        case 5: { const u = k(9.0, 12.4); C(0.9, 16.0 - 0.6 * u, 0.9 + 0.4 * u, P); C(0, -2.0, 8.2 + 0.6 * u, T); break; }
-        case 6: { const u = k(12.4, 15.0); C(1.3 - 0.2 * u, 9.0 + 0.3 * u, 0.55, P); C(0.3, 12.2, 1.55, T); X.roll = 0.04; break; }
-        case 7: { const u = k(15.0, 17.2); C(0.4 - 0.8 * u, 3.4 - 0.4 * u, 8.4, P); C(0, -2.0, 9.6, T); break; }
-        case 8: { const u = k(17.2, 19.9); X.head(X.hi, 0.03, 0.06, 0.58 - 0.14 * u, P); X.head(X.hi, 0, 0.07, 0.07, T); X.roll = 0.02 * Math.sin(t); break; }
-        case 9: { const u = k(19.9, 22.6); C(2.2 - 0.6 * u, 9.5 + 1.5 * u, 3.0 + 0.6 * u, P); C(0, -2.0, 8.4, T); break; }
-        case 10: { const u = k(22.6, 26.6), a = -0.55 - 0.9 * u; P.set(E.pos.x + 3.0 * Math.cos(a) * X.sz, 0.7 + 0.5 * u, E.pos.z + 3.0 * Math.sin(a) * X.sz); T.set(E.pos.x, 1.3 + 0.2 * u, E.pos.z); break; } // (in front of him, swinging round)
-        default: { const u = k(26.6, 28.6); C(3 + 2 * u, 18 + 3 * u, 3 + 2 * u, P); C(0, 0, 3, T); }
+        case 1: { const u = k(0, 2.6); C(1.3 - 0.3 * u, 10.0 + 0.4 * u, 1.45, P); C(0.3, 12.2, 1.32, T); break; }
+        case 2: { const u = k(2.6, 4.6); T.addVectors(hR, hL).multiplyScalar(0.5); P.set(T.x + (0.32 - 0.12 * u) * sz, T.y + 0.1, T.z - (0.5 - 0.06 * u) * sz); X.roll = 0.04 - 0.06 * u; break; }
+        case 3: { C(0.35, 10.75, 1.42, P); C(0.3, 12.2, 1.25, T); break; }
+        case 4: { const u = k(5.4, 7.6); C(0.85 - 0.2 * u, 10.2 + 0.5 * u, 1.55, P); C(0.3, 12.2, 1.5, T); break; }
+        case 5: { const c = F.coin.position; P.set(c.x + 0.7, Math.max(0.6, c.y - 0.9), c.z - 1.0 * sz); T.copy(c); X.roll = -0.05; break; }
+        case 6: { const c = F.coin.position, u = k(10.4, 11.6); P.set(c.x + 0.16 - 0.03 * u, c.y - 0.06, c.z - 0.2 * sz); T.copy(c); break; }
+        case 7: { const u = k(11.6, 15.0); C(4 - 3 * u, 19.5 - 1.5 * u, 2.5 + 8.5 * u, P); C(0, 5 - 4 * u, 1.2 + 3.5 * k(13, 15), T); X.roll = 0.03 * (1 - u); break; }
+        case 8: { if (t < 15.95) { const u = k(15.0, 15.95), a = -2.3 + 0.6 * u; P.set(E.pos.x + 2.6 * Math.cos(a) * sz, 0.6 + 0.2 * u, E.pos.z + 2.6 * Math.sin(a) * sz); T.set(E.pos.x, 1.45, E.pos.z); X.roll = 0.03; }
+          else { const u = k(15.95, 17.4); C(0.95 - 0.1 * u, 14.35 - 0.3 * u, 1.45 + 0.1 * u, P); C(-0.4, -3, 1.6 + 1.0 * u, T); X.roll = -0.02 + 0.03 * u; X.shake = Math.max(X.shake, t > 16.4 && t < 16.6 ? 0.3 : 0); } break; } // (over his shoulder: him, the lever, the machine)
+        case 9: { const u = k(17.4, 20.2); F.mach.localToWorld(P.set(-1.6 + 2.6 * u, 0.3, 6.0 - 0.8 * u)); F.mach.localToWorld(T.set(-1.0 + 1.6 * u, 0, 0)); break; }
+        case 10: { const u = k(20.2, 23.2); X.head(X.hi, 0.04, 0.05, 0.85 - 0.22 * u, P); X.head(X.hi, 0, 0.07, 0.07, T); X.roll = 0.02 * Math.sin(t); break; }
+        case 11: { const u = k(23.2, 24.2); F.mach.localToWorld(P.set(3.0, 0.15, 3.4 - 0.6 * u)); F.mach.localToWorld(T.set(3.0, 0, 0)); break; }
+        case 12: { const u = k(24.2, 27.0); C(6.5 - 1.5 * u, 15.0 + 1.0 * u, 1.6 + 1.2 * u, P); C(0, -1.5, 5.5 + 1.5 * u, T); X.roll = -0.03; break; }
+        case 13: { const u = k(27.0, 30.6), a = -0.45 - 1.6 * u; P.set(E.pos.x + 2.9 * Math.cos(a) * sz, 0.75 + 0.35 * u, E.pos.z + 2.9 * Math.sin(a) * sz); T.set(E.pos.x, 1.35 + 0.15 * u, E.pos.z); break; }
+        default: { C(0.35, 10.45, 1.45, P); C(0.3, 12.2, 1.42, T); }
       }
     },
     restore(X) { spec.stop(X); FXK.eyes(models[X.hi], 0xffc83a, true); FXK.shades(models[X.hi], true); PERK.start('victor', X.hi); },
-    stop(X) { for (const o of spec.objects()) if (o) o.visible = false; F.rain && F.rain.clear(); F.spark && F.spark.clear(); },
+    stop(X) { for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.rain, F.chips, F.spark, F.fw]) if (p) p.clear(); { const M = models[X.hi]; if (M && M.racket) M.racket.visible = true; } },
   };
   return mkCut(spec);
 })();
@@ -6134,7 +6289,7 @@ const H = {
     if (!online && h.idx === 0 && CUTK[key] && !CUT.on) { warmEnd(); CUTK[key].start(h); return; }
     if (online && NET.live && !NET.dbl && CUTK[key]) { netCutPower(h.idx, key); return; } // (v247: online the cutscene plays on both screens, at the next break)
     powerFx(h.idx, key);
-    const ab = sim.ABILITY[key]; callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'sungye' ? 'reach+ · movement 120 · +5 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '110 at everything · every shot spins the reels'}`, 'good', 2200);
+    const ab = sim.ABILITY[key]; callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'sungye' ? 'reach+ · movement 120 · +5 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '120 at everything · every shot spins the reels'}`, 'good', 2200);
     try { AU.whoosh(0); } catch (e) {}
   },
   board: () => renderBoard(),
@@ -13377,7 +13532,7 @@ const PLAYER_INFO = {
   edwin: { tag: 'Right-handed · two-handed backhand', sig: 'A huge forehand (130) and a strong backhand (120); serve and volley 100, everything else 95. At 80% stamina he summons the Shadow Titan (a cutscene - H skips it): a giant of smoke and fire stands beside him, his eyes turn red, and he plays at 150 at everything (movement 110) for the rest of the match. Online it switches on without the cutscene.' },
   sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): a little more reach, movement 120, and every other rating goes up 5 each time he hits the ball, up to 170.' },
   jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.5% for every second the rally lasts.' },
-  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): 110 at everything, shades on, and every shot spins three reels. Three of a kind each do their own thing - 777 is MEGA PERFECT with a golden ball, cherries MEGA, bells ULTRA + full stamina, stars ULTRA + 3 PERFECT shots, diamonds ULTRA + 20 to everything for 6 shots. A pair is PERFECT or better; no match earns a lucky coin, and 5 coins make the next spin a JACKPOT.' },
+  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 120 at everything, shades on, and every shot spins three reels. 777 is MEGA PERFECT with a golden ball 35% quicker, cherries MEGA 20% quicker, bells ULTRA + full stamina, stars ULTRA + 5 PERFECT shots, diamonds ULTRA + 30 to everything for 8 shots. A pair is PERFECT or better and quicker; no match earns a lucky coin, and 3 coins make the next spin a JACKPOT.' },
   cus: { tag: 'Your player · right-handed · two-handed backhand', sig: 'Build your own: drag each rating anywhere from 0 to 250 (most tour players sit between 65 and 130). No special ability.' },
   kyr: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (110): a low, quick toss struck on the way up (release a touch earlier). Whippy forehand, great hands, slow feet.' },
 };

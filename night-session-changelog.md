@@ -1,6 +1,29 @@
 # Night Session — recent changes
 
-Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://saayanpaulomi4-eng.github.io/night-session/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/saayanpaulomi4-eng/night-session
+Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://saayanpaulomi4-eng.github.io/night-session/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2 (copies: saayanpaulomi4-eng/night-session, saayanpaulomi4-eng/day-session)
+
+## v249 — Victor's Jackpot rebuilt as a casino that rises out of the court, a stronger Jackpot, and new moments in every cutscene
+**Victor's cutscene, rebuilt (about 33 s, H skips):**
+- He grins and riffles a deck of cards from one hand to the other in an arc, then flicks one at you: the 7 of diamonds spins at the camera and fills the screen.
+- The stadium lights go out bank by bank; one spotlight on him. He holds up a gold coin ("Let's see how lucky I am.") and flips it up into the dark in slow motion; the camera follows it to the top, where it hangs.
+- A roulette wheel spreads out of the court under his feet, poker chips burst up and rain down, neon signs flicker on round the court (LUCKY 7, ALL IN, JACKPOT), and a giant slot machine rises out of the ground beyond the net.
+- "All in." Over his shoulder he raises his fist and yanks it down; the machine's lever drops and the reels spin. 7... 7... the last reel stops one short on the diamond (his heart nearly stops), then clicks on to the 7.
+- JACKPOT: fireworks over the machine, a geyser of coins from the tray, chips everywhere, and he celebrates with both arms up and a fist pump.
+- The coin falls back into his hand, he puts his shades on, and he flicks the coin straight at the camera. It tumbles and lands face-on, a gold 7 filling the screen, then a white flash and play goes on.
+
+**Victor's Jackpot, stronger:**
+- 120 at everything once it's on (was 110).
+- The 7 comes up more often (28% a reel; the others 18% each).
+- 777 JACKPOT: MEGA PERFECT and a golden ball 35% quicker (was 25%). Cherries: MEGA, 20% quicker (was 12%).
+- Stars: ULTRA and his next 5 shots never worse than PERFECT (was 3). Diamonds: ULTRA and +30 to everything for 8 shots (was +20 for 6).
+- A pair: one step better (never worse than PERFECT) and now 6% quicker too.
+- No match earns a lucky coin, and 3 coins (was 5) make the next spin a JACKPOT. The coin meter shows 3 slots.
+
+**The other cutscenes:**
+- **Sungye:** stones lift off the court and hang in the air round his head. As his eyes light, time stops: the stones and the embers freeze mid-air in silence, with a high ringing. With the scream every stone is blown outwards. After the scream he walks slowly out of the storm towards the camera, his arms still out.
+- **Jehan:** he walks out onto the endless court as the lines run to the horizon. In the sky beside the eclipse, a constellation draws itself star by star: a racket, strings and all, swinging at the eclipse like a ball. It flares when it's complete.
+- **Edwin:** at the end he walks towards the camera with the Shadow Titan behind him. The Titan takes one huge step after him, and when its foot comes down the court shakes, with a shockwave and a ring of smoke.
+- **Ansh and Saayan:** after the summoning they walk forward together, side by side, towards the camera.
 
 ## v248 — Cutscenes: people walk and run like people, and hold their phones properly
 **Walking and running.** In cutscenes, people walked and ran with the match's tennis footwork: split-steps, shuffles, a crouch. At a walk that looked like a strange shuffle.
