@@ -1,6 +1,11 @@
 # Night Session — recent changes
 
-Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://saayanpaulomi4-eng.github.io/night-session/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2 (copies: saayanpaulomi4-eng/night-session, saayanpaulomi4-eng/day-session)
+Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
+
+## v250 — The game's website is now on Netlify; invite links fixed
+- Online matches now run at **night-session2.netlify.app** (GitHub Pages is blocked at school). The game updates there on its own whenever a new version is pushed.
+- On the Claude game page, the "Online matches run on the game's website" note now links to the Netlify site.
+- Invite links now point at whichever site you're playing on. Before, they always pointed at the old GitHub site, even when you hosted from somewhere else.
 
 ## v249 — Victor's Jackpot rebuilt as a casino that rises out of the court, a stronger Jackpot, and new moments in every cutscene
 **Victor's cutscene, rebuilt (about 33 s, H skips):**

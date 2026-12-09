@@ -14255,7 +14255,7 @@ function showEnd(w) {
 // one small "this is my current state" object and sends the whole of it every time, so a lost or late message is
 // simply replaced by the next one.
 const NET_V = 5, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
-const NET_SITE = 'https://saayanpaulomi4-eng.github.io/night-session/';
+const NET_SITE = 'https://night-session2.netlify.app/'; // (v250: the game's website moved to Netlify)
 // the connection, on the scoreboard: the round trip to your friend and whether it's direct or through the relay
 let netPingT = 0;
 // (v193) How the two games connect, picked on the Online screen (settings.onCx), for every kind of match:
@@ -14874,7 +14874,7 @@ function showOnline() {
   $('onYou').textContent = (sim.PROFILES[settings.player] || sim.PROFILES.fed).name;
   setTimeout(() => (netHere() ? $('onCreate') : $('onBack')).focus({ preventScroll: true }), 0);
 }
-const netInvite = () => (NET_TEST ? location.origin + location.pathname + '?nettest=' + NET_TEST.lat + '&' : NET_SITE + '?') + 'code=' + NET.code;
+const netInvite = () => (NET_TEST ? location.origin + location.pathname + '?nettest=' + NET_TEST.lat + '&' : (netHere() ? location.origin + location.pathname : NET_SITE) + '?') + 'code=' + NET.code; // (v250: an invite points at whichever site you're playing on - Netlify, GitHub, anywhere)
 function netPeerOf() { return NET.R ? NET.R.peers()[0] || null : null; }
 // Random match: a queue with a few "waiting spots" on the PeerJS server (night-session-tennis-qV-1, -2, -3). You try
 // to join whoever is waiting in spot 1; if nobody is, you wait there yourself. Once two people connect, the host
