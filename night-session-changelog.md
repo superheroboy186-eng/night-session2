@@ -2,6 +2,24 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v252 — Emerson's cutscene rebuilt: prettier friends, real enemies, a story that makes sense
+**His friends at the pool** now actually look like girls:
+- Softer faces with a little makeup: winged eyeliner, a wash of colour on the lids, blush and tinted lips.
+- Long dark hair falling past their shoulders and framing their faces.
+- Slimmer builds, and pleated skirts.
+- The camera now goes in close on one of them while she cheers.
+
+**The fight, rebuilt as a story** (the funny opening is the same: the perfect dive, the bow, the slip, 2-1-0):
+- Underwater, the drain at the bottom of the deep end cracks open into a red whirlpool. **Shark warriors** swim out of it, straight past him and up toward the girls, and his eyes light up orange.
+- The shark warriors are new designs: a shark's head with a jaw that opens, rows of teeth and red eyes, a dorsal fin, fins on the forearms, and dark armour with glowing red seams. One carries a trident.
+- Two of them climb out onto the deck and the girls scream and back into the corner. Emerson comes out of the water after them, flips over a shark, and lands between the sharks and the girls: "Back off."
+- He catches the first one's jaws in his bare hands and drains it until it falls apart.
+- He slips the second one's trident, rips it away and roundhouses the shark back into the pool, then slams the trident into the tiles.
+- The third flies out of the deep end at the girls. He meets it in mid-air with a spinning kick, time stops, and the camera goes round them.
+- Then a **kraken** rises out of the pool: a huge mottled head with burning eyes and eight tentacles. One tentacle slams down right in front of the girls, and he punches it away.
+- He looks at the diving board... "...Watch this." Off the springboard into a flying uppercut between its eyes. It bursts in a tower of ink and water, and the whirlpool closes.
+- His fists burn as he fights, and every big hit lands with a flash and a split-second freeze.
+
 ## v251 — New player: Emerson, with KNOCKOUT and a cutscene at the pool that turns into a fight
 **Emerson** (from his photo): tallish and strong, messy brown hair that sticks up in wet spikes, a navy shirt. 100 at everything. He's in Custom Random online (and, like the other custom players, never handed out in normal Random).
 
