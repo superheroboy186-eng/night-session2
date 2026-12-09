@@ -2,6 +2,26 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v251 — New player: Emerson, with KNOCKOUT and a cutscene at the pool that turns into a fight
+**Emerson** (from his photo): tallish and strong, messy brown hair that sticks up in wet spikes, a navy shirt. 100 at everything. He's in Custom Random online (and, like the other custom players, never handed out in normal Random).
+
+**His ability, KNOCKOUT** (at 80% stamina, with the cutscene; H skips it):
+- Every PERFECT he hits (ultra and mega count too) steals 6% of the other player's stamina and gives him 4%. In the match, a stream of embers pulls out of the other player and into him.
+- Above 70% stamina he plays at 140 at everything (movement 120). So the steals keep him there.
+- A MEGA PERFECT sets off **OVERDRIVE** for 6 seconds: 155 at everything, movement 130. A callout shows, and there's fire and steam round him.
+
+**The cutscene (about 35 s):**
+- An indoor pool. Emerson is up on the springboard, and three friends cheer from the side (one filming on her phone). He flexes. "Watch this."
+- A run, a bounce, and a perfect pike dive in slow motion. The girls hold up 10, 10, 10.
+- He climbs out, takes a bow... slips on the wet tiles and goes in backwards with a huge splash. The cards flip to 2, 1, 0.
+- Underwater, his heartbeat slows. The water turns black, red eyes open in the dark round him, then his own eyes light orange.
+- He bursts out of the pool onto the deck ("round two"), the lights fail, and shadow fighters climb out of the black water.
+- He catches the first one's punch and drains it dry, and a roundhouse kick sends the second flying into the pool. The third jumps him from behind: a spinning kick in mid-air, then time stops and the camera goes round them both.
+- A giant rises out of the pool. He looks at it, looks at the diving board... "...Watch this." He runs along the board, bounces off the end, and launches into a flying uppercut to its jaw. It bursts into smoke and a tower of water.
+- He backflips onto the end of the board and lands hard, and stands up in OVERDRIVE: fire round him, steam off his wet skin. The girls hold up 10, 10, 10 again. He shakes the water out of his hair, and play goes on.
+
+Online matches need the new version on both screens (the online version number went up).
+
 ## v250 — The game's website is now on Netlify; invite links fixed
 - Online matches now run at **night-session2.netlify.app** (GitHub Pages is blocked at school). The game updates there on its own whenever a new version is pushed.
 - On the Claude game page, the "Online matches run on the game's website" note now links to the Netlify site.

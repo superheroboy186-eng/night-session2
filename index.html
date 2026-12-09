@@ -1098,7 +1098,7 @@ kbd.wide{min-width:52px}
       <div class="onrow">
         <div class="oncol"><h3>Host a match</h3><div class="seg onfmt" id="onFmt" role="group" aria-label="Match format"><button data-f="S">1v1</button><button data-f="A">2v2 · each + CPU</button><button data-f="B">2v2 · team up</button><button data-f="C">2v2 · 4 people</button></div><p id="onFmtTxt">You get a 4-letter code to send your friend. Your match length and court are used.</p><button class="cta" id="onCreate">Create match</button></div>
         <div class="oncol"><h3>Random match</h3><p>Get paired with the next person who taps this. You each get a random pro · quick match · random court.</p><button class="cta" id="onRandom">Find match</button>
-          <p class="oncus"><b>Custom Random</b> · a 1v1 queue of its own, only for the custom characters: Saayan, Edwin, Sungye, Jehan and Victor. Their powers switch on at 80% stamina (no cutscenes online; Saayan's summon is offline only).</p><button class="cta oncusb" id="onRandomC">Find custom match</button></div>
+          <p class="oncus"><b>Custom Random</b> · a 1v1 queue of its own, only for the custom characters: Saayan, Edwin, Sungye, Jehan, Victor and Emerson. Their powers switch on at 80% stamina (no cutscenes online; Saayan's summon is offline only).</p><button class="cta oncusb" id="onRandomC">Find custom match</button></div>
         <div class="oncol"><h3>Join a match</h3><p>Type the code your friend sent you.</p><div class="onjoin"><input id="onCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Match code"><button class="cta" id="onJoin">Join</button></div></div>
       </div>
     </div>
@@ -1295,6 +1295,7 @@ function createSim(H, cfg) {
     // (v246) Victor: 100 at everything. At 80% stamina - Jackpot: 110 at everything, and every shot spins three reels
     //  (a pair: never worse than PERFECT, one better if it was; three of a kind: MEGA PERFECT)
     victor: { key: 'victor', name: 'Victor', short: 'VIC', hand: 1, serve: 100, fh: 100, bh: 100, net: 100, speed: 100, slice: 100, drop: 100 },
+    emerson: { key: 'emerson', name: 'Emerson', short: 'EMR', hand: 1, serve: 100, fh: 100, bh: 100, net: 100, speed: 100, slice: 100, drop: 100 }, // (v251)
     cus:  { key: 'cus',  name: 'Custom',   short: 'CUS', hand: 1,  serve: 100, fh: 100, bh: 100, net: 100, speed: 100, slice: 100, drop: 100 },
     cpu:  { key: 'cpu',  name: 'CPU',      short: 'CPU', hand: 1,  serve: 86, fh: 86, bh: 86, net: 84, speed: 88, slice: 86, drop: 84 },
   };
@@ -1363,13 +1364,14 @@ function createSim(H, cfg) {
   }
   // (v246) Sungye's, Jehan's and Victor's abilities (and, online, Edwin's): at 80% stamina, in a 1v1 match. Offline
   //  a cutscene plays (the game's); online the match can't stop, so the ability just switches on with a flash
-  const POWER = { sungye: 1, jehan: 1, victor: 1 };
+  const POWER = { sungye: 1, jehan: 1, victor: 1, emerson: 1 };
   const powerOk = () => !cfg.practice && P.length === 2 && !cfg.doubles;
   function power(h) {
     const key = h.prof.key; h.powered = true; h.pwT = S.t; h.pwN = 0;
     if (key === 'jehan') { h.prof = Object.assign({}, h.prof, { serve: 120, fh: 160, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); S.domain = { team: h.team, idx: h.idx }; }
     if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 120, fh: 120, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); // (v249: 120, was 110)
     if (key === 'sungye') h.prof = Object.assign({}, h.prof, { speed: 120 });
+    if (key === 'emerson') h.emOD = 0; // (v251: Knockout - his ratings follow his stamina; see statFor)
     H.power && H.power(h, key, !!cfg.net);
   }
   // Jehan's domain: the other side's legs get heavier the longer the rally goes (1.5% a second, never below 30%)
@@ -1788,6 +1790,7 @@ function createSim(H, cfg) {
     sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): a little more reach, movement 120, and every other rating goes up 5 each time he hits the ball, up to 170.' },
     jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.5% for every second of the rally.' },
     victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 120 at everything, and every shot spins three reels (7s come up most). 777 JACKPOT: MEGA PERFECT and a golden ball 35% quicker. Cherries: MEGA PERFECT, 20% quicker. Bells: ULTRA and full stamina. Stars: ULTRA and his next 5 shots PERFECT+. Diamonds: ULTRA and +30 to everything for 8 shots. A pair: one step better (PERFECT or better), 6% quicker. No match: a lucky coin - the 3rd makes the next spin a JACKPOT.' },
+    emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 6% of the other player’s stamina and gives him 4%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
     saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 75 at everything - for the rest of the match: 2 v 1.' },
     med: { name: 'Deep wall', desc: 'From 2 m or more behind the baseline his forehand and backhand both play at 118, and his returns of serve are never worse than GOOD.' },
   };
@@ -1805,6 +1808,8 @@ function createSim(H, cfg) {
     const st = h.stamina, key = h.prof.key;
     if (key === 'sungye' && h.powered && kind !== 'speed') v = Math.min(170, v + 5 * (h.pwN || 0)); // (v246: Breaking Point)
     if (key === 'victor' && h.vicDia > 0) v += 30; // (v247: DIAMOND; v249: +30)
+    // (v251) Emerson's Knockout: OVERDRIVE (6 s after a MEGA PERFECT) 155 / movement 130; above 70% stamina 140 / movement 120
+    if (key === 'emerson' && h.powered) { if ((h.emOD || 0) > S.t) v = Math.max(v, kind === 'speed' ? 130 : 155); else if (st > 0.7) v = Math.max(v, kind === 'speed' ? 120 : 140); }
     if (key === 'fed' && kind === 'net' && st <= 0.5) v = Math.max(v, 115);
     if (key === 'sin' && (kind === 'fh' || kind === 'bh') && st <= 0.4) v += 8;
     if (key === 'alc' && kind === 'fh') v = ALC_FH[(h.alcN || 0) % 3];
@@ -2384,6 +2389,9 @@ function createSim(H, cfg) {
     if (h.prof.key === 'edwin' && isMe(h) && h.stamina <= 0.8 && !h.warden && (h.idx === 0 && !S.warden && wardenOk() || cfg.net && powerOk())) warden(h); // (v246: online too - no cutscene there)
     if (POWER[h.prof.key] && isMe(h) && !h.powered && h.stamina <= 0.8 && powerOk() && (cfg.net || h.idx === 0)) power(h);
     if (h.powered && h.prof.key === 'sungye') { h.pwN = (h.pwN || 0) + 1; } // (v246: Breaking Point - each hit, +5 to everything but movement)
+    // (v251) Emerson's Knockout: every PERFECT (or better) steals 6% of the other side's stamina and gives him 4%; a MEGA PERFECT sets off 6 s of OVERDRIVE
+    if (h.powered && h.prof.key === 'emerson' && isMe(h) && info.perfect) { for (const o of P) if (o.team !== h.team) o.stamina = Math.max(0, o.stamina - 0.06); h.stamina = Math.min(1, h.stamina + 0.04); info.emer = 1;
+      if (info.q === 'mega') { h.emOD = S.t + 6; info.emer = 2; } }
     if (info.serve) S.rally.t0 = S.t; // (v246: when the rally started - Jehan's domain counts from here) // (v242: the Warden - a cutscene plays) // (v234: on its own - the cutscene plays)
     const r = S.rally, ret = !info.serve && r.isServe && r.lastHitter >= 0 && r.lastHitter !== h.team; // (v224: a return of serve)
     r.lastHitter = h.team; r.lastAth = h.idx; r.isServe = !!info.serve; r.shots++; r.touched = false; r.lastHitT = S.t;
@@ -3514,7 +3522,7 @@ function createSim(H, cfg) {
     P.length = 0; for (const a of (DBL() ? P4 : P4.slice(0, 2))) P.push(a);
     S.summoned = false; S.summonReady = false; P4[2].summoned = false; P4[2].summonT = 0; // (v233)
     S.warden = false; for (const a of P4) a.warden = false; // (v242)
-    S.domain = null; S.rally.t0 = undefined; for (const a of P4) { a.powered = false; a.pwN = 0; a.pwT = 0; a.vicCoins = 0; a.vicStreak = 0; a.vicDia = 0; a.vicSp = 0; } // (v246; v247: Victor's coins, streak, diamonds)
+    S.domain = null; S.rally.t0 = undefined; for (const a of P4) { a.powered = false; a.pwN = 0; a.pwT = 0; a.vicCoins = 0; a.vicStreak = 0; a.vicDia = 0; a.vicSp = 0; a.emOD = 0; } // (v246; v247: Victor's coins, streak, diamonds; v251: Emerson's overdrive)
     P[0].prof = PROFILES[cfg.player] || PROFILES.fed; P[0].hand = P[0].prof.hand;
     for (let i = 1; i < P.length; i++) P[i].ai = !remote(P[i]);
     S.hold = null; S.input2.x = S.input2.z = S.aim2.x = S.aim2.z = 0; S.inN = {}; S.aimN = {}; S.remMoves = {}; S.netHoldN = {}; S.lsN = {};
@@ -3577,7 +3585,7 @@ function createSim(H, cfg) {
     dryStrike(i, b0, t) {
       const h = P[i], st = S.stats[h.team];
       const kb = Object.assign({}, ball), kt = S.t, kr = Object.assign({}, S.rally), kst = Object.assign({}, st), kS = { slowT: S.slowT, lastServeKmh: S.lastServeKmh };
-      const HK = ['stamina', 'pending', 'charging', 'awaitPress', 'megaArmed', 'megaSpent', 'alcN', 'prevF', 'lastAttack', 'hop', 'lastStat', 'powered', 'prof', 'pwN', 'pwT', 'warden', 'vicCoins', 'vicStreak', 'vicDia', 'vicSp'], kh = {}; for (const k of HK) kh[k] = h[k]; // (v246: and the custom players' powers - switched on for real when the strike is)
+      const HK = ['stamina', 'pending', 'charging', 'awaitPress', 'megaArmed', 'megaSpent', 'alcN', 'prevF', 'lastAttack', 'hop', 'lastStat', 'powered', 'prof', 'pwN', 'pwT', 'warden', 'vicCoins', 'vicStreak', 'vicDia', 'vicSp', 'emOD'], kh = {}; for (const k of HK) kh[k] = h[k]; // (v246: and the custom players' powers - switched on for real when the strike is)
       const kDom = S.domain, kWar = S.warden;
       const ka = Object.assign({}, h.anim), ko = P.filter(o => o !== h).map(o => ({ o, plan: o.plan, planT: o.planT, hop: o.hop, prevF: o.prevF }));
       const kH = {}; for (const k in H) if (typeof H[k] === 'function') { kH[k] = H[k]; H[k] = () => {}; }
@@ -3635,7 +3643,7 @@ const settings = { diff: 1, len: 0, player: 'fed', sound: 1, surface: 0, slowmo:
 try { Object.assign(settings, JSON.parse(localStorage.getItem('night-session-tennis') || '{}')); } catch (e) {}
 // an in-page copy too, so a restart inside the page (switching graphics) keeps the settings even where storage is blocked
 if (window.__nightSessionSettings) Object.assign(settings, window.__nightSessionSettings);
-if (!['fed', 'rafa', 'nole', 'sin', 'alc', 'kyr', 'waw', 'dpo', 'zve', 'pete', 'mur', 'fri', 'she', 'med', 'ansh', 'saayan', 'edwin', 'sungye', 'jehan', 'victor', 'cus'].includes(settings.player)) settings.player = 'fed';
+if (!['fed', 'rafa', 'nole', 'sin', 'alc', 'kyr', 'waw', 'dpo', 'zve', 'pete', 'mur', 'fri', 'she', 'med', 'ansh', 'saayan', 'edwin', 'sungye', 'jehan', 'victor', 'emerson', 'cus'].includes(settings.player)) settings.player = 'fed';
 // the custom player's ratings, each 0-250
 const CUS_KEYS = ['serve', 'fh', 'bh', 'net', 'slice', 'drop', 'speed'];
 settings.custom = Object.assign({}, settings.custom || {});
@@ -5279,6 +5287,10 @@ const PERK = (() => {
   api.prep = () => { if (!P) P = FXK.parts(320, 'add'); if (!ARC) ARC = FXK.arcs(3, 7, 0xe2d0ff); return [P.pts, ARC.G]; };
   api.start = (kind, idx) => { api.prep(); if (!list.some(e => e.idx === idx)) list.push({ kind, idx }); };
   api.reset = () => { list.length = 0; if (P) { P.clear(); P.pts.visible = false; } if (ARC) { ARC.hideAll(); ARC.G.visible = false; } };
+  // (v251) Emerson's steal: embers pulled out of the other player and streaming into him
+  api.steal = idx => { api.prep(); const Mo = models[idx], Oi = idx === 0 ? 1 : 0, Mt = models[Oi]; if (!Mo || !Mt) return; P.pts.visible = true;
+    const A = Mt.root.position, B = Mo.root.position, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, T = Math.min(1.2, d / 26);
+    for (let i = 0; i < 46; i++) { const y0 = 0.4 + Math.random() * 1.2, y1 = 0.6 + Math.random() * 0.9, tt = T * (0.85 + Math.random() * 0.3); P.emit(A.x + (Math.random() - 0.5) * 0.4, y0, A.z + (Math.random() - 0.5) * 0.4, 1.5 * dx / tt, (y1 - y0) / tt + (Math.random() - 0.5), 1.5 * dz / tt, tt, 0.09 + Math.random() * 0.06, 1, 1, 0.5, 0.1, 1, 0.2, 0.02); } };
   api.update = (dt, live) => {
     if (!list.length || !P) return;
     if (!live || CUT.on) { P.pts.visible = false; ARC.G.visible = false; return; }
@@ -5290,6 +5302,11 @@ const PERK = (() => {
         arcOn = true; if (arcT <= 0) { for (let i = 0; i < 3; i++) { if (Math.random() < 0.35) { const a = Math.random() * 6.28, h = 0.4 + Math.random() * 1.3 * s; W.set(V.x + Math.cos(a) * 0.3, h, V.z + Math.sin(a) * 0.3); W2.set(W.x + (Math.random() - 0.5) * 0.5, Math.max(0.05, h + (Math.random() - 0.3) * 0.6), W.z + (Math.random() - 0.5) * 0.5); ARC.set(i, W, W2, 0.1, 0.01); } else ARC.hide(i); } }
       } else if (e.kind === 'jehan') {
         if (Math.random() < dt * 18) { const a = Math.random() * 6.28, r = 0.45 + Math.random() * 0.3; P.emit(V.x + Math.cos(a) * r, 0.3 + Math.random() * 1.5 * s, V.z + Math.sin(a) * r, Math.cos(a + 1.6) * 0.35, 0.1, Math.sin(a + 1.6) * 0.35, 1.5, 0.09, 0.8, 0.75, 0.95, 1, 0.5, 0.75, 1); }
+      } else if (e.kind === 'emerson') { // (v251: faint embers; in OVERDRIVE a fire round him, and steam)
+        const hh = sim && sim.P[e.idx], od = hh && (hh.emOD || 0) > sim.S.t;
+        for (let i = 0; i < (od ? 4 : 1); i++) if (Math.random() < dt * (od ? 70 : 12) / (od ? 4 : 1)) { const a = Math.random() * 6.28, r = 0.22 + Math.random() * (od ? 0.3 : 0.25), y = (od ? 0.05 : 0.3) + Math.random() * 1.5 * s;
+          P.emit(V.x + Math.cos(a) * r, y, V.z + Math.sin(a) * r, 0, od ? 1.6 + Math.random() * 1.2 : 0.5, 0, od ? 0.5 + Math.random() * 0.3 : 0.8, od ? 0.13 + Math.random() * 0.09 : 0.07, 1, 1, od ? 0.55 : 0.45, 0.12, 0.9, 0.12, 0.02); }
+        if (od && Math.random() < dt * 10) { const a = Math.random() * 6.28; P.emit(V.x + Math.cos(a) * 0.2, 1.0 + Math.random() * 0.7 * s, V.z + Math.sin(a) * 0.2, 0, 0.8, 0, 1.0, 0.24, 0.35, 0.75, 0.72, 0.7, 0.4, 0.4, 0.42); } // (steam)
       } else if (e.kind === 'victor') {
         if (Math.random() < dt * 16) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.25; P.emit(V.x + Math.cos(a) * r, 0.2 + Math.random() * 1.5 * s, V.z + Math.sin(a) * r, 0, 0.45, 0, 0.8, 0.07, 1, 1, 0.88, 0.35, 1, 0.6, 0.1); }
       }
@@ -5299,7 +5316,7 @@ const PERK = (() => {
   };
   return api;
 })();
-const PERK_EYE = { sungye: 0xc49bff, jehan: 0x9fefff, victor: 0xffc83a };
+const PERK_EYE = { sungye: 0xc49bff, jehan: 0x9fefff, victor: 0xffc83a, emerson: 0xff6a1a };
 
 // ---------------------------------------------------------------------------------------------------------------
 // (v246) Sungye's, Jehan's and Victor's cutscenes. They share their plumbing (mkCut): the match held still, the light,
@@ -6185,7 +6202,371 @@ const CUTV = (() => {
 
 // (v242) the cutscene the match is showing, if any - Ansh's (CUTA), Edwin's (CUTE); (v246) Sungye's (CUTS), Jehan's
 //  (CUTJ), Victor's (CUTV)
-const CUTX = [CUTA, CUTE, CUTS, CUTJ, CUTV], CUTK = { sungye: CUTS, jehan: CUTJ, victor: CUTV };
+// ================= EMERSON · KNOCKOUT (v251) =================
+//  An indoor pool. Emerson is up on the springboard; three friends cheer from the side (one filming). "Watch this."
+//  A run, a bounce, and a perfect dive - slow motion, a clean rip entry; the girls hold up 10, 10, 10. He climbs out,
+//  takes a bow... slips on the wet tiles and goes in backwards with a huge splash; the cards flip to 2, 1, 0.
+//  Underwater: bubbles, his heartbeat - the water turns black, red eyes open in the dark round him, then his own,
+//  orange. He bursts out of the pool onto the deck, the lights fail, and shadow fighters climb out of the black water.
+//  He catches the first one's punch and drains it dry (that's his ability: he steals stamina); a roundhouse sends the
+//  second flying into the pool; the third jumps him from behind - a spinning kick in mid-air, time stops, the camera
+//  goes round them both. Then the pool erupts: a giant. He looks at it, looks at the diving board... "Watch this."
+//  Up the board, a run, a bounce - and he launches himself off the springboard into a flying uppercut to the giant's
+//  jaw. It bursts into smoke and a tower of water; he backflips onto the end of the board, lands hard, and stands up
+//  in OVERDRIVE - fire round him, steam off his wet skin. The girls hold up 10, 10, 10. He shakes the water out of
+//  his hair, and play goes on.
+//   S1 0     the pool from the water, him up on the board, the girls cheering            (emerson)
+//   S2 3.0   the girls: cheering, one filming
+//   S3 5.0   him up close, flexing - "Watch this."
+//   S4 6.6   the dive, from the side, slow motion
+//   S5 9.4   the girls: 10, 10, 10
+//   S6 11.0  he climbs out, bows... slips, and goes in backwards; the cards: 2, 1, 0
+//   S7 15.0  underwater: the water goes black, red eyes - his eyes open
+//   S8 16.6  he bursts out onto the deck; the lights fail; shadows climb out of the pool   (round two)
+//   S9 18.0  the first: he catches its punch and drains it
+//   S10 20.4 the second: a roundhouse into the pool
+//   S11 22.6 the third: a spinning kick in mid-air - time stops, the camera goes round
+//   S12 24.4 the pool erupts - a giant. He looks at the board: "Watch this."
+//   S13 26.0 a run along the board, the bounce, a flying uppercut
+//   S14 28.6 the backflip onto the board; the landing; OVERDRIVE
+//   S15 30.6 round him on the board, the girls below: 10, 10, 10 - KNOCKOUT
+//   S16 33.4 he shakes the water out of his hair
+const CUTM = (() => {
+  const F = {}; const Vt = new THREE.Vector3(), Vu = new THREE.Vector3(), Vw = new THREE.Vector3(), Va = new THREE.Vector3(), Vb = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3();
+  const OX = 160, OZ = 0, W = (x, y, z, o) => (o || Vt).set(OX + x, y, OZ + z); // (the pool is built well away from the court)
+  const BX = -2.4, BZ0 = -16.2, BLEN = 4.9, BY = 3.035, WY = -0.35, E0 = [-9.2, -1.8];
+  const GP = [[-9.4, -11.2], [-10.3, -9.7], [-9.1, -8.3]];
+  const lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const sg = _cseg;
+  let bend = 0; const boardY = z => BY - Math.sin(bend) * Math.max(0, z - BZ0);
+  const EM = { x: 0, z: 0, yaw: 0, px: 0, pz: 0, yw: 0, hip: 0, oz: 0, vis: true };
+  // a body turned about the hips: pitch px, roll pz, a twist yw, the hips at height hipY (world metres), shifted oz forward
+  function hipPose(Mo, px, pz, yw, hipY, oz) {
+    const s = Mo.root.scale.y || 1, H = Mo.legL.hip.position.y; Mo.body.rotation.order = 'YXZ'; Mo.body.rotation.set(px, yw, pz);
+    _v.set(0, H, 0).applyEuler(Mo.body.rotation); Mo.body.position.set(-_v.x, hipY / s - _v.y, -_v.z + (oz || 0) / s);
+  }
+  function hipH(Mo) { return Mo.legL.hip.position.y * (Mo.root.scale.y || 1); }
+  const spec = {
+    D: 35.0, name: 'EMERSON', theme: 'red', low: true, hideOpp: true, rimCol: 0xff6a1a, nightCol: 0x05070c, rimK: 4.5,
+    title: '<small>Emerson</small><b>KNOCKOUT</b><i>every PERFECT steals 6% stamina · 140 above 70% · a MEGA PERFECT = 6 s of OVERDRIVE (155)</i>',
+    B: [3.0, 5.0, 6.6, 9.4, 11.0, 15.0, 16.6, 18.0, 20.4, 22.6, 24.4, 26.0, 28.6, 30.6, 33.4], titleAt: [31.0, 33.3], quietCuts: [7, 11, 16],
+    subs: [['emerson', 0.5, 2.8], ['round two', 16.9, 18.0]],
+    lines: [['Watch this.', 5.25, 6.5, 'EMERSON', 14], ['...Watch this.', 25.1, 26.0, 'EMERSON', 14]],
+    slo: t => t > 7.9 && t < 9.0 ? 0.42 : t > 13.6 && t < 14.15 ? 0.6 : t > 16.65 && t < 17.3 ? 0.5 : t > 18.5 && t < 18.75 ? 0.45 : t > 20.95 && t < 21.15 ? 0.35 : t > 23.28 && t < 23.9 ? 0.13 : t > 28.08 && t < 28.25 ? 0.16 : t > 27.5 && t < 28.35 ? 0.4 : t > 28.95 && t < 29.1 ? 0.5 : 1,
+    bpm: t => t > 15.0 && t < 16.6 ? 52 + 30 * sg(t, 15.9, 16.6) : 0,
+    grade(t) {
+      if (t >= 15.0 && t < 16.62) { const d = sg(t, 15.3, 16.4); return { sat: 1.2, bright: 0.95 - 0.3 * d, night: 0.2 + 0.5 * d, fogNear: 0.5, fogFar: 14, fogK: 1 }; } // (underwater - the blue is a veil round the camera, F.uw)
+      const fight = t >= 16.62 && t < 30.4, n = fight ? 0.62 * sg(t, 16.62, 17.1) * (1 - sg(t, 29.9, 30.4)) : 0;
+      const o = { night: n, dim: fight ? 0.25 : 0, sat: t > 29.9 ? 1.18 : 1.06, fogNear: 14, fogFar: 60, fogK: n };
+      if (t > 23.3 && t < 23.9) { o.sat = 0.45; o.bright = 1.08; } // (time stopped: the colour drains)
+      if (t > 28.15 && t < 28.5) o.bright = 1 + 0.6 * (1 - lin(t, 28.15, 28.5));
+      if (t > 29.9 && t < 30.6) o.bright = 1 + 0.35 * (1 - lin(t, 29.9, 30.6));
+      return o;
+    },
+    fov: (X, t) => X.shot === 1 ? 52 : X.shot === 11 ? 56 : X.shot === 12 ? 60 : X.shot === 13 ? 50 : X.shot === 15 ? 50 : X.shot === 7 ? 58 : 0,
+    build(X) {
+      const std = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.6 : r, metalness: m || 0 });
+      const root = F.root = new THREE.Group(); root.visible = false; scene.add(root); CUT_ROOTS.push(root);
+      const box = (w, h, d, mat, x, y, z, par) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(OX + x, y, OZ + z); (par || root).add(b); return b; };
+      // ---- the room: tiled walls, a band of windows, a ceiling of light panels ----
+      const wallT = CUTP.canvas(512, 256, (g, w, h) => { g.fillStyle = '#dfe9ee'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,150,165,.35)'; g.lineWidth = 2; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+        g.fillStyle = '#2d6f9a'; g.fillRect(0, h * 0.62, w, 10); g.fillStyle = '#9fd3ef'; for (let x = 16; x < w; x += 128) { g.fillRect(x, 18, 96, h * 0.42); g.fillStyle = '#e9f7ff'; g.fillRect(x + 6, 24, 40, h * 0.42 - 12); g.fillStyle = '#9fd3ef'; } });
+      wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping; wallT.repeat.set(5, 1);
+      const wm = new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.85, side: THREE.BackSide });
+      const room = new THREE.Mesh(new THREE.BoxGeometry(26, 11, 36), [wm, wm, std(0xcfd6da, 0.9), new THREE.MeshBasicMaterial({ visible: false }), wm, wm]); room.material[2].side = THREE.BackSide; room.position.set(OX, 5.5, OZ - 1); root.add(room);
+      F.ceil = []; const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4fbff, emissiveIntensity: 1, roughness: 1 }); F.ceilM = cm;
+      for (let x = -9; x <= 9; x += 4.5) for (let z = -16; z <= 14; z += 5) box(2.2, 0.08, 1.1, cm, x, 10.9, z);
+      // ---- the deck: wet tiles round the pool ----
+      const tileT = CUTP.canvas(256, 256, (g, w, h) => { g.fillStyle = '#e7ecee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b9c4c9'; g.lineWidth = 3; for (let i = 0; i <= w; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
+      tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
+      const deck = (x0, x1, z0, z1) => { const t = tileT.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / 1.2, (z1 - z0) / 1.2); const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshStandardMaterial({ map: t, roughness: 0.25, metalness: 0.05 })); m.rotation.x = -Math.PI / 2; m.position.set(OX + (x0 + x1) / 2, 0.002, OZ + (z0 + z1) / 2); root.add(m); };
+      deck(-13, -6.25, -19, 17); deck(6.25, 13, -19, 17); deck(-6.25, 6.25, -19, -12.5); deck(-6.25, 6.25, 12.5, 17);
+      // ---- the pool: tiled sides and floor, lane lines, lane ropes, the water ----
+      const poolT = CUTP.canvas(256, 256, (g, w, h) => { g.fillStyle = '#5fb3d8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(30,90,120,.35)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
+      poolT.wrapS = poolT.wrapT = THREE.RepeatWrapping; poolT.repeat.set(6, 3);
+      const pm = new THREE.MeshStandardMaterial({ map: poolT, roughness: 0.5, side: THREE.DoubleSide });
+      const pf = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 25), pm); pf.rotation.x = -Math.PI / 2; pf.position.set(OX, -2.6, OZ); root.add(pf);
+      for (const [w2, x, z, ry] of [[25, -6.25, 0, Math.PI / 2], [25, 6.25, 0, Math.PI / 2], [12.5, 0, -12.5, 0], [12.5, 0, 12.5, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w2, 2.6), pm); m.position.set(OX + x, -1.3, OZ + z); m.rotation.y = ry; root.add(m); }
+      const lm = new THREE.MeshBasicMaterial({ color: 0x15465f }); for (const x of [-3.75, -1.25, 1.25, 3.75]) box(0.25, 0.01, 22, lm, x - 1.25, -2.58, 0);
+      const ropeT = CUTP.canvas(16, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 4 === 0 ? '#f4f4f4' : i % 2 ? '#d8262e' : '#1d4fb8'; g.fillRect(0, i * 16, w, 16); } }); ropeT.wrapT = THREE.RepeatWrapping; ropeT.repeat.set(1, 6);
+      const rm = new THREE.MeshStandardMaterial({ map: ropeT, roughness: 0.6 }); F.ropes = [];
+      for (const x of [-3.75, -1.25, 1.25, 3.75]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 25, 8, 1), rm); m.rotation.x = Math.PI / 2; m.position.set(OX + x, WY + 0.02, OZ); root.add(m); F.ropes.push(m); }
+      F.water = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 25, 1, 1), new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uDark: { value: 0 }, uGlow: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform float uT; uniform float uDark; uniform float uGlow; varying vec2 vU; void main(){ vec2 p = vU * vec2(12.5, 25.0); float c = sin(p.x * 1.7 + uT * 1.3 + sin(p.y * 1.3 + uT)) * sin(p.y * 1.9 - uT * 1.1 + sin(p.x * 1.1 - uT * 0.7)); c = pow(abs(c), 3.0); vec3 col = mix(vec3(0.05, 0.42, 0.62), vec3(0.55, 0.9, 0.98), 0.22 + 0.55 * c); col = mix(col, vec3(0.012, 0.01, 0.018) + vec3(0.4, 0.02, 0.05) * c, uDark); col += vec3(1.0, 0.45, 0.1) * uGlow * (0.35 + 0.65 * c); gl_FragColor = vec4(col, mix(0.8, 0.97, uDark)); }' }));
+      F.water.rotation.x = -Math.PI / 2; F.water.position.set(OX, WY, OZ); F.water.renderOrder = 2; root.add(F.water);
+      // ---- the springboard: a pedestal, a ladder, rails, and the board itself (it bends) ----
+      const conc = std(0xd9dde0, 0.8), steel = std(0xc8ced3, 0.3, 0.8), blue = std(0x2a6fb8, 0.5);
+      box(1.3, 2.9, 2.6, conc, BX, 1.45, -15.9); box(1.6, 0.12, 0.25, blue, BX, 2.98, -14.9);
+      for (const sx of [-0.34, 0.34]) { box(0.05, 4.2, 0.05, steel, BX + sx, 2.1, -17.3); box(0.05, 0.05, 2.4, steel, BX + sx * 1.45, 4.0, -16.2); box(0.05, 1.0, 0.05, steel, BX + sx * 1.45, 3.5, -15.1); }
+      for (let y = 0.3; y < 3.0; y += 0.3) box(0.68, 0.04, 0.05, steel, BX, y, -17.3);
+      F.board = new THREE.Group(); F.board.position.set(OX + BX, 3.0, OZ + BZ0); root.add(F.board);
+      const bt = CUTP.canvas(64, 512, (g, w, h) => { g.fillStyle = '#f2f5f7'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d3da'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2); g.fillStyle = '#2a6fb8'; g.fillRect(0, h - 30, w, 30); });
+      const bm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, BLEN), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6 })); bm.position.z = BLEN / 2; F.board.add(bm);
+      // ---- three friends at the side of the pool (cutscene only), each with a scorecard; one films on her phone ----
+      const GL = (skin, shirt, shorts, hair, style, h) => ({ face: { nose: 0.9, noseW: 0.9, jaw: 0.84, chin: 0.9, brow: 0.72, stubble: 0, eye: 0x1c120b }, mh: { round: 0.55, oval: 0.4, rect: 0 }, skin, shirt, shorts, collar: shirt, sock: 0xffffff, shoe: 0xf6f6f6, sole: 0xe6e6e6, hair, hairStyle: style, headwear: 'none', racket: 0x222222, sleeves: true, height: h,
+        build: { arm: 0.7, fore: 0.7, leg: 0.8, chest: 0.66, waist: 0.64, thin: 2.6, shorts: 0.44, sleeve: 0.44 } });
+      const card = (txt, col) => CUTP.canvas(256, 192, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#111'; g.font = '900 130px Arial Black, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 6); });
+      F.girls = [[0xf1cdb0, 0xc9b6e8, 0x7d9cc4, 0x0d0a0a, 'long', 0.92, '2'], [0xe9c29f, 0xf2a7b9, 0xf2f2f0, 0x100c0b, 'medium', 0.9, '1'], [0xf3d2b8, 0xbfe8d6, 0x1d1f24, 0x0b0909, 'long', 0.95, '0']].map(([sk, sh, so, hr, st, h, low], i) => {
+        const M = makeModel(GL(sk, sh, so, hr, st, h), STYLES.cpu); M.root.visible = false; if (M.racket) M.racket.visible = false; CUT_ROOTS.push(M.root);
+        const c = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.31), new THREE.MeshBasicMaterial({ map: card('10', '#1d4fb8'), side: THREE.DoubleSide })); c.visible = false; scene.add(c); CUT_ROOTS.push(c);
+        return { M, c, t10: c.material.map, tLow: card(low, '#d8262e') }; });
+      F.phone = CUTP.phone(); F.girls[1].M.armL.hand.add(F.phone); F.phone.position.set(-0.038, -0.095, 0); F.phone.rotation.set(0, -Math.PI / 2, 0);
+      // ---- the shadows: three fighters out of the black water (the first comes back as the giant) ----
+      const SLK = { face: { nose: 1.04, noseW: 1.02, jaw: 1.08, chin: 1.04, brow: 1.2, stubble: 0, eye: 0x000000 }, mh: { round: 0.2, oval: 0.3, rect: 0.4 }, skin: 0x121016, shirt: 0x0b0a0f, shorts: 0x0b0a0f, collar: 0x0b0a0f, sock: 0x0b0a0f, shoe: 0x0b0a0f, sole: 0x0b0a0f, hair: 0x060508, hairStyle: 'crop', headwear: 'none', racket: 0x000000, sleeves: true, height: 1.06,
+        build: { arm: 1.12, fore: 1.06, leg: 1.06, chest: 1.08, waist: 0.96, shorts: 0.5 } };
+      F.sh = [0, 1, 2].map(() => { const M = makeModel(SLK, STYLES.cpu); M.root.visible = false; if (M.racket) M.racket.visible = false; CUT_ROOTS.push(M.root);
+        M.root.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color.setHex(0x0a090d); o.material.emissive.setHex(0x1c0612); o.material.roughness = 0.35; } });
+        FXK.prepEyes(M, 0xff2a2a); FXK.eyes(M, 0xff2a2a, true); return M; });
+      // ---- water, smoke, fire ----
+      F.spl = FXK.parts(900, 'drop'); F.mist = FXK.parts(700, 'drop'); F.fire = FXK.parts(800, 'add'); F.bub = FXK.parts(300, 'add'); F.drop = FXK.parts(300, 'drop'); // ('drop': round and soft, but not glowing)
+      F.rings = [0, 1, 2, 3].map(() => CUTP.ring(0xe6f8ff)); F.col = CUTP.column(0xcfeeff); F.shock = CUTP.ring(0xffa040); F.glow = CUTP.disc(0xff7a20);
+      F.uw = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 10), new THREE.MeshBasicMaterial({ color: 0x0b6f8f, transparent: true, opacity: 0.55, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false })); F.uw.renderOrder = 999; F.uw.visible = false; scene.add(F.uw); CUT_ROOTS.push(F.uw);
+      F.eyesDark = []; for (let i = 0; i < 6; i++) { const e = CUTP.add(new THREE.SphereGeometry(0.03, 8, 6), 0xff2020, 0); F.eyesDark.push(e); }
+    },
+    objects: () => [F.root, ...F.girls.map(g => g.M.root), ...F.girls.map(g => g.c), ...F.sh.map(M => M.root), F.spl.pts, F.mist.pts, F.fire.pts, F.bub.pts, F.drop.pts, ...F.rings, F.col, F.shock, F.glow, ...F.eyesDark, F.phone, F.uw],
+    start(X) {
+      for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.spl, F.mist, F.fire, F.bub, F.drop]) { p.clear(); p.pts.visible = true; }
+      F.root.visible = true; F.girls.forEach(g => { g.M.root.visible = true; g.c.material.map = g.t10; }); F.phone.visible = true; bend = 0; X.ext.rg = 0;
+      const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = false; FXK.prepEyes(M, 0xff6a1a); FXK.eyes(M, 0xff6a1a, false); }
+      F.sh.forEach(S => { S.root.visible = false; S.root.scale.setScalar(1.06); });
+      for (const i of [0, 1]) if (models[i]) { models[i].cutSnap = true; models[i].rpos = null; }
+    },
+    update(X, t, dt, dt0) {
+      const E = X.E, M0 = models[X.hi]; if (!M0) return;
+      F.water.material.uniforms.uT.value += dt0;
+      // ================= where Emerson is, and how his body is turned =================
+      let x = BX, z = -15.3, yaw = 0, px = 0, pz = 0, yw = 0, hip = 0, oz = 0, vis = true; const H = hipH(M0);
+      bend = 0.006;
+      if (t < 6.6) { hip = boardY(z) + H; }
+      else if (t < 7.4) { const u = sg(t, 6.6, 7.4); z = -15.3 + 2.9 * u; hip = boardY(z) + H; }
+      else if (t < 7.7) { const u = lin(t, 7.4, 7.7); z = -12.4 + 0.85 * u; hip = boardY(z) + H + 0.55 * Math.sin(Math.PI * u); }
+      else if (t < 7.85) { const u = lin(t, 7.7, 7.85); z = -11.55; bend = 0.1 * Math.sin(Math.PI * 0.5 * u); hip = boardY(z) + H - 0.25 * u; }
+      else if (t < 9.0) { const u = lin(t, 7.85, 9.0); z = -11.5 + 2.6 * u; hip = 4.0 + 5.2 * u - 8.15 * u * u; px = Math.PI * Math.pow(sg(u, 0.05, 0.95), 1.1); }
+      else if (t < 9.3) { const u = lin(t, 9.0, 9.3); z = -8.9 + 0.3 * u; hip = 1.05 - 2.6 * u; px = Math.PI; vis = t < 9.28; }
+      else if (t < 11.0) vis = false;
+      else if (t < 11.45) { x = -5.75; z = -8.6; yaw = -Math.PI / 2; hip = -1.45 + 0.5 * sg(t, 11.0, 11.3); }
+      else if (t < 12.25) { const u = sg(t, 11.45, 12.25); x = -5.75 - 1.1 * u; z = -8.6; yaw = -Math.PI / 2; hip = -0.95 + (H + 0.95) * u + 0.25 * Math.sin(Math.PI * u); }
+      else if (t < 13.5) { x = -6.85; z = -8.6; yaw = -Math.PI / 2; hip = H - (t > 12.9 ? 0.04 * sg(t, 12.9, 13.2) : 0); }
+      else if (t < 14.3) { const u = lin(t, 13.5, 14.15); x = -6.85; z = -8.6; yaw = -Math.PI / 2; px = -1.75 * sg(u, 0.05, 0.9); oz = -1.5 * sg(u, 0.1, 1); hip = H - 0.06 + 0.35 * Math.sin(Math.PI * Math.min(1, u * 1.4)) - (H + 0.4) * sg(u, 0.55, 1); vis = t < 14.28; } // (the slip: his feet go, and he goes in backwards)
+      else if (t < 15.0) vis = false;
+      else if (t < 16.6) { x = -4.8; z = -8.0; yaw = -Math.PI / 2 + 0.4; hip = -1.5 - 0.35 * sg(t, 15.0, 16.6); px = -0.35; pz = 0.1 * Math.sin(t * 1.3); }
+      else if (t < 17.35) { const u = lin(t, 16.6, 17.35); x = -5.2 - 4.0 * u; z = -3.8 + 2.0 * u; yaw = Math.PI / 2; yw = Math.PI * (1 - sg(u, 0.15, 0.85)); hip = -1.4 + (H + 1.4) * u + 8.0 * u * (1 - u); }
+      else if (t < 24.4) { x = E0[0]; z = E0[1]; yaw = Math.PI / 2; hip = H;
+        if (t > 22.85 && t < 24.15) { const u = lin(t, 22.85, 23.3), d = lin(t, 23.9, 24.15); hip = H + 0.95 * Math.sin(Math.PI * 0.5 * u) * (1 - d * d); yw = -Math.PI * sg(t, 22.85, 23.28) * (1 - sg(t, 23.95, 24.3)); x = E0[0] - 0.35 * sg(t, 22.85, 23.3); } }
+      else if (t < 26.0) { x = E0[0]; z = E0[1]; hip = H; yaw = Math.PI / 2 + (2.22 - Math.PI / 2) * sg(t, 24.5, 24.85) + (2.69 - 2.22) * sg(t, 25.2, 25.6); }
+      else if (t < 27.45) { const r = sg(t, 26.2, 26.95), hu = lin(t, 26.95, 27.25), cp = lin(t, 27.25, 27.42); z = t < 26.95 ? -15.6 + 3.3 * r : t < 27.25 ? -12.3 + 0.75 * hu : -11.55;
+        if (t > 27.25) bend = 0.12 * Math.sin(Math.PI * 0.5 * cp); hip = boardY(z) + H + (t > 26.95 && t < 27.25 ? 0.6 * Math.sin(Math.PI * hu) : 0) - (t > 27.25 ? 0.28 * cp : 0); }
+      else if (t < 28.15) { const u = lin(t, 27.45, 28.15); z = -11.5 + 3.1 * u; hip = 4.0 + 2.6 * u - 2.2 * u * u; px = 0.25 * Math.sin(Math.PI * u) - 0.25 * u; }
+      else if (t < 28.95) { const u = lin(t, 28.15, 28.95); z = -8.4 - 3.05 * u; hip = 4.4 + 3.0 * u - (3.0 + 4.4 - 3.62) * u * u; px = -2 * Math.PI * sg(u, 0.08, 0.92); }
+      else { z = -11.45; const k = t - 28.95; bend = 0.03 + 0.15 * Math.exp(-3.2 * k) * Math.cos(13 * k); hip = boardY(z) + H; }
+      if (t > 8.0 && t < 9.4) bend = 0.03 * Math.exp(-(t - 8.0) * 4) * Math.cos((t - 8.0) * 20) * (t < 7.9 ? 0 : 1);
+      if (t >= 27.45 && t < 28.95) { const k = t - 27.45; bend = -0.03 * Math.exp(-k * 4) * Math.cos(k * 20); }
+      F.board.rotation.x = bend;
+      E.pos.x = OX + x; E.pos.z = OZ + z; E.vel.x = (x - EM.x) / Math.max(1e-3, dt); E.vel.z = (z - EM.z) / Math.max(1e-3, dt); if (!(t > 6.6 && t < 7.4) && !(t > 26.2 && t < 26.95)) E.vel.x = E.vel.z = 0;
+      Object.assign(EM, { x, z, yaw, px, pz, yw, hip, oz, vis }); M0.cutYaw = yaw; M0.cutSnap = true; M0.root.visible = vis;
+      // ================= sounds and moments =================
+      if (X.once('a0', 0.6)) try { AU.applause(0.3); } catch (e) {}
+      if (X.once('a1', 3.3)) try { AU.applause(0.35); } catch (e) {}
+      for (const [k, tt] of [['f1', 6.75], ['f2', 7.0], ['f3', 7.25], ['g1', 26.4], ['g2', 26.6], ['g3', 26.8]]) if (X.once(k, tt)) CUTSYN.thump(0.35, 160);
+      if (X.once('b1', 7.72) || X.once('b2', 27.27)) { CUTSYN.thump(0.8, 90); CUTSYN.tone('triangle', 190, 110, 0.45, 0.16); }
+      if (X.once('l1', 7.86) || X.once('l2', 27.46)) try { AU.whoosh(0); } catch (e) {}
+      if (X.once('rip', 9.0)) { CUTSYN.noise(0.28, 'highpass', 2600, 0.7, 0.28); splash(-2.4, -8.9, 0.35); }
+      if (X.once('a2', 9.75)) try { AU.applause(0.6); } catch (e) {}
+      if (X.once('surf', 11.02)) { CUTSYN.noise(0.4, 'lowpass', 1500, 0.7, 0.18); splash(-5.75, -8.6, 0.25); }
+      if (X.once('a3', 12.35)) try { AU.applause(0.4); } catch (e) {}
+      if (X.once('slip', 13.55)) { try { AU.squeak(); } catch (e) {} CUTSYN.tone('sine', 1500, 260, 0.6, 0.1); }
+      if (X.once('flop', 14.12)) { CUTSYN.noise(1.0, 'lowpass', 900, 0.7, 0.6); CUTSYN.noise(0.6, 'highpass', 2200, 0.7, 0.22); splash(-5.6, -8.6, 1.4); try { AU.ooh(0.7); } catch (e) {} X.shake = 0.25; }
+      if (X.once('a4', 14.5)) try { AU.applause(0.25); } catch (e) {}
+      if (X.once('uw', 15.0)) { CUTSYN.tone('sine', 70, 58, 1.7, 0.2); CUTSYN.noise(1.4, 'lowpass', 300, 0.5, 0.15); }
+      if (X.once('eyes', 15.95)) { FXK.eyes(M0, 0xff6a1a, true); CUTSYN.tone('sine', 240, 110, 0.7, 0.16); }
+      if (X.once('burst', 16.62)) { CUTSYN.boom(0.8); CUTSYN.whoomp(true); CUTSYN.noise(0.9, 'lowpass', 1100, 0.7, 0.55); splash(-5.2, -3.8, 1.6); X.shake = 0.5; try { CUTSYN.buzz(); } catch (e) {} }
+      if (X.once('land', 17.36)) { CUTSYN.thump(1, 48); try { CUTSYN.crack(); } catch (e) {} X.shake = 0.6; X.punch(); for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, s2 = 1 + Math.random() * 2.5; W(E0[0], 0.05, E0[1], Va); F.spl.emit(Va.x, 0.05, Va.z, Math.cos(a) * s2, 0.6 + Math.random() * 1.5, Math.sin(a) * s2, 0.7, 0.03 + Math.random() * 0.03, 0.8, 0.85, 0.93, 1); } }
+      if (X.once('catch', 18.7)) { CUTSYN.thump(0.9, 130); CUTSYN.noise(0.12, 'bandpass', 1600, 1, 0.45); X.shake = 0.3; }
+      if (X.once('drain', 18.8)) try { CUTSYN.charge(); } catch (e) {}
+      if (X.once('kick', 21.0)) { CUTSYN.thump(1, 80); try { CUTSYN.crack(); } catch (e) {} X.shake = 0.5; X.punch(); }
+      if (X.once('kj', 20.8)) try { AU.whoosh(0); } catch (e) {}
+      if (X.once('spB', 21.55)) { CUTSYN.noise(0.8, 'lowpass', 1000, 0.7, 0.45); splash(-4.2, 0.6, 1.0); }
+      if (X.once('jmp', 22.86)) { try { AU.whoosh(0); } catch (e) {} for (let k = 0; k < 110; k++) { X.head(X.hi, (Math.random() - 0.5) * 0.2, 0.08 + Math.random() * 0.06, (Math.random() - 0.5) * 0.2, Va); const a = Math.random() * 6.28; F.drop.emit(Va.x, Va.y - Math.random() * 0.9, Va.z, Math.cos(a) * (0.8 + Math.random() * 2), 0.5 + Math.random() * 1.5, Math.sin(a) * (0.8 + Math.random() * 2), 1.6, 0.018 + Math.random() * 0.02, 0.9, 0.8, 0.92, 1); } }
+      if (X.once('hit3', 23.3)) { CUTSYN.boom(1); try { CUTSYN.crack(); } catch (e) {} CUTSYN.tone('sine', 1250, 1150, 3.0, 0.03); X.flash('#ffffff', 0.5); W(-10.3, 1.75, -1.8, Va); F.shock.visible = true; F.shock.position.copy(Va); X.ext.sh3 = 23.3; }
+      if (X.once('res', 23.9)) { CUTSYN.boom(0.7); X.shake = 0.6; }
+      if (X.once('rise', 24.45)) { X.ext.rum = X.keep(CUTSYN.rumble()); if (X.ext.rum) X.ext.rum.set(0.8, 0.3); X.shake = 0.5; }
+      if (X.ext.rum && X.once('roar', 25.35)) { X.ext.rum.set(0.0002, 0.6); try { CUTSYN.growl(1.8, 85, 42, 0.6); } catch (e) {} X.shake = 0.8; splash(-2.4, -7.6, 1.3); }
+      if (X.once('upper', 28.15)) { CUTSYN.boom(1); CUTSYN.thump(1, 40); try { CUTSYN.crack(); } catch (e) {} X.flash('#ffd2a0', 0.9); X.punch(); X.shake = 1.0; W(-2.4, 5.4, -8.1, Va); F.shock.visible = true; F.shock.position.copy(Va); X.ext.sh3 = 28.15; }
+      if (X.once('pop', 28.45)) { CUTSYN.boom(0.8); CUTSYN.noise(1.2, 'lowpass', 800, 0.7, 0.5); splash(-2.4, -7.6, 2.2); X.ext.col = 28.45; }
+      if (X.once('land2', 28.96)) { CUTSYN.thump(1, 45); CUTSYN.tone('triangle', 170, 95, 0.6, 0.2); X.shake = 0.7; X.punch(); }
+      if (X.once('od', 29.9)) { CUTSYN.whoomp(true); CUTSYN.fanfare(0.7); try { CUTSYN.charge(); } catch (e) {} X.flash('#ffb060', 0.8); X.shake = 0.5; }
+      if (X.once('a5', 31.0)) try { AU.applause(0.7); } catch (e) {}
+      if (X.once('shake', 33.6)) { CUTSYN.noise(0.5, 'highpass', 3000, 0.6, 0.16); }
+      // ================= the room: lights failing, the water going black =================
+      const fightL = t > 16.62 && t < 29.9, fl = t > 16.62 && t < 17.1 ? (Math.random() < 0.5 ? 1 : 0.1) : 1;
+      F.ceilM.emissiveIntensity = fightL ? 0.12 * fl + (t < 17.1 ? 0.5 * fl : 0) : 1;
+      F.water.material.uniforms.uDark.value = t < 15.3 ? 0 : t < 29.9 ? sg(t, 15.3, 16.4) : 1 - sg(t, 29.9, 30.8);
+      F.water.material.uniforms.uGlow.value = t > 29.9 ? 0.9 * (1 - sg(t, 30.3, 33)) + 0.15 : t > 16.6 ? 0.12 : 0;
+      F.uw.visible = t >= 15.0 && t < 16.62; if (F.uw.visible) { F.uw.position.copy(camera.position); F.uw.material.opacity = 0.5 + 0.25 * sg(t, 15.3, 16.4); F.uw.material.color.setHex(t > 15.5 ? 0x06384a : 0x0b6f8f); }
+      // the red eyes in the dark water, round him (underwater)
+      F.eyesDark.forEach((m, i) => { m.visible = t > 15.55 && t < 16.62; if (!m.visible) return; const a = i * 1.05 + 0.4, r = 2.2 + (i % 2) * 0.6; W(-4.8 + Math.cos(a) * r, -1.6 + (i % 3 - 1) * 0.35, -8.0 + Math.sin(a) * r, m.position); m.position.x += (i % 2 ? 0.05 : -0.05); m.material.opacity = sg(t, 15.55 + i * 0.07, 15.8 + i * 0.07) * (Math.sin(t * 2 + i) > -0.9 ? 1 : 0); m.scale.setScalar(1.4); });
+      if (t > 15.0 && t < 16.6) for (let k = 0; k < 2; k++) if (Math.random() < dt * 30) { X.head(X.hi, 0, 0.0, 0.1, Va); F.bub.emit(Va.x + (Math.random() - 0.5) * 0.2, Va.y, Va.z + (Math.random() - 0.5) * 0.2, 0, 0.6 + Math.random() * 0.6, 0, 1.4, 0.02 + Math.random() * 0.03, 0.7, 0.8, 0.95, 1); }
+      // ================= the girls =================
+      F.girls.forEach((g, i) => {
+        const M = g.M, [gx, gz] = GP[i]; M.root.visible = !(t > 15.0 && t < 16.62); if (!M.root.visible) { g.c.visible = false; return; }
+        W(gx, 0, gz, M.root.position);
+        const tx = t < 11 ? BX : t < 15 ? EM.x : t < 26 ? -7.5 : BX, tz = t < 11 ? -12.5 : t < 15 ? EM.z : t < 26 ? -2.0 : -11.4; M.root.rotation.y = Math.atan2(tx - gx, tz - gz);
+        M.body.position.set(0, -0.015, 0); M.body.rotation.set(0, 0, 0); M.neck.rotation.set(0, 0, 0); M.headG.rotation.set(0, 0, 0); FXK.stand(M, 1);
+        const sl = FXK.sl, up = (k, b) => { sl(M.armL.sh, -2.7, 0, 0.45, k, 'XZY'); sl(M.armR.sh, -2.7, 0, -0.45, k, 'XZY'); sl(M.armL.elbow, -0.35, 0, 0, k); sl(M.armR.elbow, -0.35, 0, 0, k); if (b) M.body.position.y += 0.05 * Math.abs(Math.sin(t * 9 + i)); };
+        const cardUp = (k) => { sl(M.armL.sh, -2.55, 0, 0.18, k, 'XZY'); sl(M.armR.sh, -2.55, 0, -0.18, k, 'XZY'); sl(M.armL.elbow, -0.55, 0, 0, k); sl(M.armR.elbow, -0.55, 0, 0, k); };
+        const clap = k => { for (const [Ar, sd] of [[M.armL, 1], [M.armR, -1]]) { sl(Ar.sh, -1.15, 0, -sd * 0.12, k, 'XZY'); sl(Ar.elbow, -1.05 + 0.3 * Math.sin(t * 15 + i), 0, 0, k); } };
+        let cU = false, cLow = false;
+        if (t < 7.6) { if (i === 1) FXK.phone(M, 1, 1); else if ((t + i * 0.7) % 2.6 < 1.3) up(1, true); else clap(1); M.neck.rotation.x -= 0.3; }
+        else if (t < 9.4) { for (const [Ar, sd] of [[M.armL, 1], [M.armR, -1]]) { sl(Ar.sh, -1.3, 0, -sd * 0.3, 1, 'XZY'); sl(Ar.elbow, -2.35, 0, 0, 1); } M.neck.rotation.x -= 0.25 - 0.4 * sg(t, 8.0, 9.0); }
+        else if (t < 11.0) { if (t > 9.75) { cardUp(1); cU = true; } else up(1, true); }
+        else if (t < 13.5) clap(1);
+        else if (t < 14.3) { for (const [Ar, sd] of [[M.armL, 1], [M.armR, -1]]) { sl(Ar.sh, -1.3, 0, -sd * 0.32, 1, 'XZY'); sl(Ar.elbow, -2.4, 0, 0, 1); } }
+        else if (t < 15.0) { if (t > 14.42) { cardUp(1); cU = true; cLow = true; } M.torso.rotation.x += 0.25 + 0.06 * Math.sin(t * 16 + i); }
+        else if (t < 29.4) { FXK.kneel(M, 1); for (const [Ar, sd] of [[M.armL, 1], [M.armR, -1]]) { sl(Ar.sh, -2.4, 0, sd * 0.9, 1, 'XZY'); sl(Ar.elbow, -2.3, 0, 0, 1); } M.neck.rotation.x += 0.2; } // (hiding from the fight)
+        else if (t < 30.8) { up(sg(t, 29.4, 29.8), true); }
+        else { if (i === 1 && t > 32.2) { FXK.phone(M, 1, 1); } else { cardUp(1); cU = true; } }
+        F.phone.visible = (t < 7.6 || t > 32.2) && i === 1 ? true : F.phone.visible && i !== 1;
+        g.c.visible = cU; if (cU) { M.root.updateMatrixWorld(true); M.armL.hand.getWorldPosition(Va); M.armR.hand.getWorldPosition(Vb); g.c.position.addVectors(Va, Vb).multiplyScalar(0.5); g.c.position.y += 0.12; g.c.lookAt(camera.position); const mp = cLow ? g.tLow : g.t10; if (g.c.material.map !== mp) { g.c.material.map = mp; g.c.material.needsUpdate = true; } }
+      });
+      // ================= the shadows =================
+      const [SA, SB, SC] = F.sh, sl = FXK.sl;
+      const shBase = (S, xx, zz, y, yawS, sc) => { S.root.visible = true; W(xx, y, zz, S.root.position); S.root.rotation.set(0, yawS, 0); S.root.scale.setScalar(sc || 1.06); S.body.position.set(0, -0.015, 0); S.body.rotation.set(0, 0, 0); S.neck.rotation.set(0, 0, 0); FXK.stand(S, 1);
+        if (Math.random() < dt * 25 * (sc || 1)) { S.root.updateMatrixWorld(true); S.chest.getWorldPosition(Va); const r = 0.25 * (sc || 1); F.mist.emit(Va.x + (Math.random() - 0.5) * r, Va.y + (Math.random() - 0.7) * r * 3, Va.z + (Math.random() - 0.5) * r, 0, 0.5, 0, 1.0, 0.1 * (sc || 1), 0.75, 0.05, 0.03, 0.07, 0.02, 0.01, 0.02); } };
+      const guard = (S, k) => { sl(S.armL.sh, -1.1, 0, 0.25, k, 'XZY'); sl(S.armL.elbow, -1.9, 0, 0, k); sl(S.armR.sh, -0.9, 0, -0.35, k, 'XZY'); sl(S.armR.elbow, -2.1, 0, 0, k); for (const [L, sd] of [[S.legL, 1], [S.legR, -1]]) { sl(L.hip, -0.2 * sd, 0, 0.08 * sd, k); sl(L.knee, 0.35, 0, 0, k); } S.torso.rotation.x += 0.15 * k; };
+      const face = (xx, zz, tx2, tz2) => Math.atan2(tx2 - xx, tz2 - zz);
+      for (const S of F.sh) S.root.visible = false;
+      // A: out of the pool, a lunge - caught, drained, gone (then, as the giant)
+      if (t > 16.8 && t < 19.98) { const ri = sg(t, 16.8, 17.9), wk = sg(t, 17.9, 18.45), ln = sg(t, 18.45, 18.7);
+        const xx = t < 17.9 ? -5.4 - 1.6 * ri : -7.0 - 0.6 * wk - 0.4 * ln, zz = t < 17.9 ? -3.3 : -3.3 + 1.45 * wk, y = t < 17.9 ? -1.9 + 1.9 * ri : 0;
+        shBase(SA, xx, zz, y, face(xx, zz, E0[0], E0[1]));
+        if (t < 18.45) guard(SA, sg(t, 17.6, 18.0)); else { sl(SA.armR.sh, -1.55, 0, -0.1, 1, 'XZY'); sl(SA.armR.elbow, -0.15, 0, 0, 1); sl(SA.armL.sh, -0.6, 0, 0.3, 1, 'XZY'); sl(SA.armL.elbow, -1.5, 0, 0, 1); SA.torso.rotation.x += 0.3; }
+        if (t > 18.8) { const d = sg(t, 18.8, 19.95); SA.root.scale.set(1.06 * (1 - 0.15 * d), 1.06 * (1 - 0.45 * d), 1.06 * (1 - 0.15 * d)); SA.torso.rotation.x += 0.5 * d; SA.neck.rotation.x += 0.6 * d; FXK.kneel(SA, d * 0.8);
+          if (Math.random() < dt * 90) { SA.root.updateMatrixWorld(true); SA.chest.getWorldPosition(Va); X.hand(X.hi, Vb, 1); Vb.y += 0.1; const k2 = 0.35 + Math.random() * 0.2; F.fire.emit(Va.x, Va.y + (Math.random() - 0.5) * 0.4, Va.z, (Vb.x - Va.x) / k2, (Vb.y - Va.y) / k2 + (Math.random() - 0.5) * 0.6, (Vb.z - Va.z) / k2, k2, 0.07 + Math.random() * 0.05, 1, 1, 0.5, 0.1, 1, 0.2, 0.05); } } }
+      if (X.once('dieA', 19.97)) mistBurst(SA, 1);
+      // B: waits, charges - kicked into the pool
+      if (t > 17.0 && t < 21.7) { const ri = sg(t, 17.0, 18.0), ch = sg(t, 20.5, 20.95), fly = lin(t, 21.0, 21.55);
+        let xx = t < 18.0 ? -5.6 - 1.4 * ri : -7.0 - 1.25 * ch, zz = t < 18.0 ? 2.4 : 2.4 - 3.3 * ch, y = t < 18.0 ? -1.9 + 1.9 * ri : 0, yS = face(xx, zz, E0[0], E0[1]);
+        if (t > 21.0) { xx = -8.25 + 4.05 * fly; zz = -0.9 + 1.5 * fly; y = 0.9 * Math.sin(Math.PI * fly) - 0.9 * fly * fly; }
+        shBase(SB, xx, zz, y, yS);
+        if (t > 21.0) { SB.body.rotation.order = 'YXZ'; SB.body.rotation.x = -3.5 * fly; SB.body.position.y += 0.6; for (const Ar of [SB.armL, SB.armR]) { sl(Ar.sh, -2.4, 0, 0, 1, 'XZY'); } }
+        else if (t > 20.5) { guard(SB, 1); SB.torso.rotation.x += 0.25; } else guard(SB, sg(t, 17.6, 18.2)); }
+      // C: out of the dark behind him; a flying kick at his back - met in mid-air; frozen; gone
+      if (t > 21.6 && t < 23.92) { const rn = sg(t, 22.4, 22.9), jp = lin(t, 22.9, 23.3); let xx = -12.4 + 1.8 * rn + 0.4 * jp, zz = -2.6 + 0.8 * rn, y = 0.55 * Math.sin(Math.PI * 0.5 * jp);
+        shBase(SC, xx, zz, y, face(xx, zz, E0[0], E0[1])); if (t < 22.9) guard(SC, 1); else { sl(SC.legR.hip, -1.5, 0, 0, jp, 'XYZ'); sl(SC.legR.knee, 0.15, 0, 0, jp); sl(SC.legL.hip, 0.3, 0, 0, jp); sl(SC.legL.knee, 1.4, 0, 0, jp); SC.torso.rotation.x -= 0.35 * jp; sl(SC.armL.sh, -1.4, 0, 0.6, jp, 'XZY'); sl(SC.armR.sh, -0.4, 0, -0.9, jp, 'XZY'); }
+        if (t > 23.3) { SC.neck.rotation.x -= 0.6; SC.torso.rotation.x -= 0.25; } }
+      if (X.once('dieC', 23.9)) mistBurst(SC, 1);
+      // the giant (A again, 3.4 times the size): up out of the pool, a roar, the uppercut, and gone
+      if (t > 24.45 && t < 28.45) { const ri = 1 - Math.pow(1 - sg(t, 24.45, 25.4), 2), sc = 6.0, y = -12.5 + 8.8 * ri;
+        shBase(SA, BX, -7.6, y, Math.PI, sc); SA.root.scale.setScalar(sc);
+        const ro = sg(t, 25.3, 25.6) * (1 - sg(t, 26.2, 26.8)); for (const [Ar, sd] of [[SA.armL, 1], [SA.armR, -1]]) { sl(Ar.sh, -0.9 - 0.9 * ro, 0, sd * (0.6 + 0.5 * ro), 1, 'XZY'); sl(Ar.elbow, -0.9 + 0.5 * ro, 0, 0, 1); }
+        SA.neck.rotation.x -= 0.55 * ro - 0.15 * (1 - ro) - 0.03 * Math.sin(t * 2); SA.torso.rotation.x += 0.1 * Math.sin(t * 1.7);
+        if (t > 28.15) { const k = sg(t, 28.15, 28.35); SA.neck.rotation.x -= 1.0 * k; SA.torso.rotation.x -= 0.4 * k; } }
+      if (X.once('dieG', 28.45)) mistBurst(SA, 6.0);
+      // ================= water, fire, smoke =================
+      if (X.ext.sh3 !== undefined) { const k = lin(t, X.ext.sh3, X.ext.sh3 + 0.6); F.shock.visible = k < 1; F.shock.lookAt(camera.position); F.shock.scale.setScalar(0.2 + 4 * k); F.shock.material.opacity = 0.9 * (1 - k); }
+      if (X.ext.col) { const k = lin(t, X.ext.col, X.ext.col + 1.6); F.col.visible = k < 1; W(BX, WY, -7.6, F.col.position); F.col.scale.set(1.6 + 0.8 * k, 9 * Math.sin(Math.PI * Math.min(1, k * 1.2)) + 0.1, 1.6 + 0.8 * k); F.col.material.uniforms.uA.value = 0.8 * (1 - k); F.col.material.uniforms.uT.value = t; }
+      F.rings.forEach(r => { if (!r.userData.t0) { r.visible = false; return; } const k = lin(t, r.userData.t0, r.userData.t0 + 1.6); r.visible = k < 1; r.scale.setScalar(0.3 + r.userData.s * 3.5 * k); r.material.opacity = 0.7 * (1 - k); });
+      const od = t > 29.9;
+      if (od || (t > 17.4 && t < 29.9)) { const rate = od ? 160 : 14; M0.root.updateMatrixWorld(true); W(EM.x, 0, EM.z, Vw); const y0 = od ? boardY(-11.45) : 0;
+        for (let k = 0; k < 6; k++) if (Math.random() < rate * dt0 / 6) { const a = Math.random() * 6.28, r = 0.22 + Math.random() * 0.3; F.fire.emit(Vw.x + Math.cos(a) * r, y0 + 0.05 + Math.random() * 1.7, Vw.z + Math.sin(a) * r, 0, 1.6 + Math.random() * 1.4, 0, 0.55 + Math.random() * 0.35, 0.12 + Math.random() * 0.1, 1, 1, 0.55, 0.12, 0.95, 0.12, 0.02); }
+        if (od && Math.random() < dt0 * 26) { const a = Math.random() * 6.28; F.mist.emit(Vw.x + Math.cos(a) * 0.25, y0 + 1.0 + Math.random() * 0.8, Vw.z + Math.sin(a) * 0.25, 0, 0.9, 0, 1.6, 0.3, 0.3, 0.8, 0.78, 0.76, 0.5, 0.5, 0.52); } }
+      F.glow.visible = od; if (od) { W(EM.x, boardY(-11.45) + 0.02, EM.z, F.glow.position); F.glow.rotation.set(-Math.PI / 2, 0, 0); F.glow.scale.setScalar(1.3); F.glow.material.uniforms.uA.value = 0.8 * sg(t, 29.9, 30.3); }
+      if (t > 33.6 && t < 34.15) for (let k = 0; k < 3; k++) if (Math.random() < dt * 120 / 3) { X.head(X.hi, (Math.random() - 0.5) * 0.18, 0.1 + Math.random() * 0.05, (Math.random() - 0.5) * 0.18, Va); const a = Math.random() * 6.28; F.drop.emit(Va.x, Va.y, Va.z, Math.cos(a) * 2.5, 0.8 + Math.random(), Math.sin(a) * 2.5, 0.8, 0.015 + Math.random() * 0.015, 0.85, 0.85, 0.93, 1); }
+      F.spl.step(dt, 0, 0.05, 0, 9.8); F.drop.step(dt, 0, 0.02, 0, 9.8); F.mist.step(dt, 0.3, 0.6, 0.4, 0); F.fire.step(dt, 0.6, 0.6, -0.5, 0); F.bub.step(dt, 0.5, 0.3, 0, 0);
+      function splash(xx, zz, k) { W(xx, WY + 0.02, zz, Va); const n = Math.round(60 + 220 * k);
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.random() * 0.4 * k, up = (2 + Math.random() * 5) * Math.sqrt(k), out = 0.5 + Math.random() * 2.2 * k; F.spl.emit(Va.x + Math.cos(a) * r, Va.y, Va.z + Math.sin(a) * r, Math.cos(a) * out, up, Math.sin(a) * out, 0.9 + Math.random() * 0.6, 0.035 + Math.random() * 0.05 * k, 0.85, 0.85, 0.94, 1, 0.75, 0.88, 0.98); }
+        const r = F.rings[(X.ext.rg++) % F.rings.length]; r.userData.t0 = t; r.userData.s = k; r.position.copy(Va); r.position.y += 0.01; r.rotation.set(-Math.PI / 2, 0, 0); }
+      function mistBurst(S, sc) { S.root.updateMatrixWorld(true); for (const b of [S.chest, S.headG, S.torso, S.legL.knee, S.legR.knee, S.armL.elbow, S.armR.elbow]) { b.getWorldPosition(Va); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, e2 = (Math.random() - 0.3) * 2, s2 = (0.8 + Math.random() * 2.2) * Math.sqrt(sc); F.mist.emit(Va.x, Va.y, Va.z, Math.cos(a) * s2, e2 * s2 * 0.6, Math.sin(a) * s2, 1.0 + Math.random() * 0.6, (0.12 + Math.random() * 0.12) * Math.sqrt(sc), 0.9, 0.05, 0.03, 0.07, 0.02, 0.01, 0.02); if (i % 4 === 0) F.fire.emit(Va.x, Va.y, Va.z, Math.cos(a) * s2, e2 * s2 * 0.5, Math.sin(a) * s2, 0.5, 0.05 * Math.sqrt(sc), 1, 1, 0.2, 0.1, 0.4, 0.02, 0.02); } } }
+    },
+    pose(X, i, h, Mo) {
+      if (i !== X.hi) return;
+      const t = X.t, sl = FXK.sl;
+      Mo.neck.rotation.set(0, 0, 0); Mo.headG.rotation.set(0, 0, 0); Mo.body.rotation.order = 'XYZ'; FXK.stand(Mo, 1);
+      const arms = (lx, lz, le, rx, rz, re, k) => { sl(Mo.armL.sh, lx, 0, lz, k, 'XZY'); sl(Mo.armL.elbow, le, 0, 0, k); sl(Mo.armR.sh, rx, 0, rz, k, 'XZY'); sl(Mo.armR.elbow, re, 0, 0, k); };
+      const legs = (lh, lk, rh, rk, k) => { sl(Mo.legL.hip, lh, 0, 0.06, k); sl(Mo.legL.knee, lk, 0, 0, k); sl(Mo.legR.hip, rh, 0, -0.06, k); sl(Mo.legR.knee, rk, 0, 0, k); };
+      const stance = k => { arms(-1.1, 0.25, -1.9, -0.95, -0.35, -2.2, k); legs(-0.3, 0.4, 0.15, 0.35, k); Mo.torso.rotation.x += 0.1 * k; };
+      // ---- up on the board ----
+      if (t < 6.6) {
+        if (t > 3.2 && t < 5.1) { const k = sg(t, 3.2, 3.5) * (1 - sg(t, 4.8, 5.1)); arms(-0.15, 1.45, -1.75 - 0.15 * Math.sin(t * 6), -0.15, -1.45, -1.75 - 0.15 * Math.sin(t * 6 + 1), k); Mo.chest.rotation.x -= 0.1 * k; } // (flexing for them)
+        if (t > 5.1) { Mo.neck.rotation.z += 0.25 * Math.sin((t - 5.1) * 5) * (1 - sg(t, 6.1, 6.5)); arms(0.1, 0.25, -0.3, 0.1, -0.25, -0.3, 1); Mo.neck.rotation.x -= 0.06; } // (a neck roll)
+        if (t < 3.2) arms(0.05, 0.3, -0.2, 0.05, -0.3, -0.2, 1);
+      } else if (t < 7.85) {
+        if (t < 7.4) FXK.walk(Mo, h, X.dt || 0, 1);
+        else if (t < 7.7) { const u = lin(t, 7.4, 7.7); legs(-0.3, 0.6, -1.5 * Math.sin(Math.PI * u), 1.7 * Math.sin(Math.PI * u), 1); arms(-2.7 * Math.sin(Math.PI * Math.min(1, u * 1.2)), 0.2, -0.3, -2.7 * Math.sin(Math.PI * Math.min(1, u * 1.2)), -0.2, -0.3, 1); }
+        else { const u = lin(t, 7.7, 7.85); legs(-0.6 * u, 1.0 * u, -0.6 * u, 1.0 * u, 1); arms(0.6, 0.2, -0.2, 0.6, -0.2, -0.2, 1); Mo.torso.rotation.x += 0.3 * u; }
+      } else if (t < 9.35) { // the dive: arms up, a pike at the top, straight in
+        const u = lin(t, 7.85, 9.0), pk = Math.sin(Math.PI * sg(u, 0.15, 0.75)); arms(-2.95 + 1.2 * pk, 0.12, -0.15, -2.95 + 1.2 * pk, -0.12, -0.15, 1); legs(-1.5 * pk, 0, -1.5 * pk, 0, 1); Mo.neck.rotation.x += 0.2 * pk;
+      } else if (t >= 11.0 && t < 12.25) { // climbing out
+        if (t < 11.45) { arms(-1.35, 0.35, -0.7, -1.35, -0.35, -0.7, 1); Mo.neck.rotation.x -= 0.1; }
+        else { const u = sg(t, 11.45, 12.25), kn = Math.sin(Math.PI * sg(u, 0.1, 0.8)); arms(-1.3 + 1.3 * u, 0.3, -0.7 + 0.5 * u, -1.3 + 1.3 * u, -0.3, -0.7 + 0.5 * u, 1); legs(-0.1, 0.2, -1.5 * kn, 1.9 * kn, 1); Mo.torso.rotation.x += 0.5 * kn; }
+      } else if (t >= 12.25 && t < 13.5) { // ta-da... and a bow
+        const td = sg(t, 12.25, 12.5) * (1 - sg(t, 12.8, 13.0)), bw = sg(t, 12.9, 13.2);
+        arms(-0.4, 2.0, -0.2, -0.4, -2.0, -0.2, td); Mo.chest.rotation.x -= 0.15 * td;
+        if (bw > 0) { arms(-0.75, -0.35, -1.6, 0.45, -0.9, -0.15, bw); Mo.torso.rotation.x += 0.75 * bw; Mo.chest.rotation.x += 0.2 * bw; Mo.neck.rotation.x += 0.2 * bw; }
+      } else if (t >= 13.5 && t < 14.3) { // the slip: legs up, arms windmilling
+        const u = lin(t, 13.5, 14.15); legs(-1.4 * sg(u, 0, 0.5), 0.25, -1.1 * sg(u, 0, 0.5), 0.5, 1);
+        arms(-2.4 + 1.1 * Math.sin(t * 22), 0.6, -0.3, -2.4 + 1.1 * Math.sin(t * 22 + 2), -0.6, -0.3, 1); Mo.neck.rotation.x += 0.35 * u;
+      } else if (t >= 15.0 && t < 16.6) { // floating, then sinking; his eyes open
+        arms(-0.3, 1.2, -0.4, -0.3, -1.2, -0.4, 1); legs(-0.2, 0.4, 0.1, 0.6, 1); Mo.neck.rotation.x -= 0.15;
+      } else if (t >= 16.6 && t < 18.3) { // out of the water - a tuck, a spin - and a landing on one knee, a fist on the tiles
+        if (t < 17.35) { const u = lin(t, 16.6, 17.35), tk = Math.sin(Math.PI * sg(u, 0.1, 0.9)); legs(-1.8 * tk, 2.2 * tk, -1.8 * tk, 2.2 * tk, 1); arms(-1.2 * tk - 2.6 * (1 - tk) * (u < 0.3 ? 1 : 0), 0.3, -1.6 * tk, -1.2 * tk - 2.6 * (1 - tk) * (u < 0.3 ? 1 : 0), -0.3, -1.6 * tk, 1); }
+        else { const k = 1 - sg(t, 17.9, 18.3); FXK.kneel(Mo, k); Mo.torso.rotation.x += 0.35 * k; arms(-0.3, 0.6, -0.6, -0.55, -0.1, -0.1, k); Mo.neck.rotation.x -= 0.45 * k; stance(1 - k); }
+      } else if (t >= 18.3 && t < 24.4) { // the fight
+        stance(1); Mo.body.rotation.y = 0;
+        if (t > 18.45 && t < 20.1) { const c = sg(t, 18.45, 18.7), dr = sg(t, 18.8, 19.1) * (1 - sg(t, 19.9, 20.1)); sl(Mo.armL.sh, -1.5, 0, 0.05, c * (1 - sg(t, 19.95, 20.2)), 'XZY'); sl(Mo.armL.elbow, -0.35, 0, 0, c); sl(Mo.armR.sh, 0.35, 0, -0.5, dr, 'XZY'); sl(Mo.armR.elbow, -1.3, 0, 0, dr); Mo.chest.rotation.x -= 0.2 * dr; Mo.neck.rotation.x -= 0.25 * dr; Mo.torso.rotation.x -= 0.15 * Math.sin(Math.PI * sg(t, 18.45, 18.7)); }
+        if (t > 20.7 && t < 21.6) { // the roundhouse
+          const ch = sg(t, 20.7, 20.95), ex = sg(t, 20.95, 21.02), rc = sg(t, 21.15, 21.5);
+          sl(Mo.legR.hip, -1.25 * ch * (1 - rc), 0, -1.15 * ch * (1 - rc), 1, 'XZY'); sl(Mo.legR.knee, (1.7 - 1.6 * ex) * ch * (1 - rc) + 0.35 * rc, 0, 0, 1); Mo.torso.rotation.z += 0.55 * ch * (1 - rc); Mo.torso.rotation.x -= 0.2 * ch * (1 - rc);
+          hipPose(Mo, 0, 0.12 * ch * (1 - rc), -0.6 * ch * (1 - rc), hipH(Mo), 0); }
+        if (t > 22.85 && t < 24.4) { // the spinning kick in mid-air
+          const j = sg(t, 22.85, 23.05), ex = sg(t, 23.15, 23.28), ld = sg(t, 23.95, 24.25);
+          legs(-0.4 * j - 1.3 * ex, 1.6 * j - 1.5 * ex, -0.8 * j, 1.9 * j, 1 - ld); sl(Mo.legR.hip, -1.75 * ex, 0, -0.3 * ex, (1 - ld), 'XZY'); sl(Mo.legR.knee, 0.1, 0, 0, ex * (1 - ld));
+          arms(-1.3, 0.9, -1.4, -0.6, -1.1, -1.2, j * (1 - ld)); Mo.torso.rotation.x -= 0.35 * ex * (1 - ld); stance(ld); }
+      } else if (t >= 24.4 && t < 26.0) { stance(1 - sg(t, 24.5, 24.9)); Mo.neck.rotation.x -= 0.55 * sg(t, 24.6, 25.0) * (1 - sg(t, 25.15, 25.5)) + 0.25 * sg(t, 25.15, 25.5); arms(0.05, 0.3, -0.25, 0.05, -0.3, -0.25, sg(t, 24.5, 24.9)); }
+      else if (t >= 26.0 && t < 27.45) { if (t < 26.95) FXK.walk(Mo, h, X.dt || 0, 1); else if (t < 27.25) { const u = lin(t, 26.95, 27.25); legs(-0.3, 0.6, -1.5 * Math.sin(Math.PI * u), 1.7 * Math.sin(Math.PI * u), 1); arms(-2.7 * Math.sin(Math.PI * u), 0.2, -0.3, -2.7 * Math.sin(Math.PI * u), -0.2, -0.3, 1); } else { const u = lin(t, 27.25, 27.42); legs(-0.6 * u, 1.0 * u, -0.6 * u, 1.0 * u, 1); arms(0.7, 0.2, -0.2, 0.7, -0.2, -0.2, 1); Mo.torso.rotation.x += 0.35 * u; } }
+      else if (t >= 27.45 && t < 28.95) { // the flying uppercut, then the backflip
+        if (t < 28.25) { const w = sg(t, 27.45, 27.9), up = sg(t, 27.95, 28.15); arms(0.5 * w, 0.4, -1.4, 0.4 * w - 3.0 * up, -0.3 + 0.2 * up, -1.6 + 1.2 * up, 1); legs(-0.3, 0.5, -1.0 * w, 1.6 * w, 1); Mo.chest.rotation.y += 0.4 * w - 0.8 * up; Mo.neck.rotation.x -= 0.3 * up; }
+        else { const u = lin(t, 28.15, 28.95), tk = Math.sin(Math.PI * sg(u, 0.05, 0.85)); legs(-1.9 * tk, 2.1 * tk, -1.9 * tk, 2.1 * tk, 1); arms(-1.0 * tk, 0.3, -1.5 * tk, -1.0 * tk, -0.3, -1.5 * tk, 1); }
+      } else if (t >= 28.95) { // the landing on the end of the board, OVERDRIVE, arms crossed; the hair shake
+        const ld = 1 - sg(t, 29.4, 30.2); FXK.kneel(Mo, ld); Mo.torso.rotation.x += 0.35 * ld; arms(-0.3, 0.6, -0.6, -0.55, -0.1, -0.1, ld); Mo.neck.rotation.x -= 0.4 * ld;
+        const od = sg(t, 29.9, 30.3) * (1 - sg(t, 30.6, 30.9)); FXK.power(Mo, od, 0.3, t);
+        const cr = sg(t, 30.6, 31.0) * (1 - sg(t, 33.35, 33.6)); arms(-1.1, -0.5, -1.95, -1.05, 0.5, -1.95, cr); Mo.chest.rotation.x -= 0.06 * cr;
+        if (t > 33.6 && t < 34.2) { const k = Math.sin(Math.PI * lin(t, 33.6, 34.2)); Mo.neck.rotation.y += 0.45 * k * Math.sin((t - 33.6) * 45); Mo.neck.rotation.x += 0.15 * k; }
+        if (t > 34.2) { Mo.neck.rotation.z += 0.1 * sg(t, 34.2, 34.5); }
+      }
+      // the body, turned about the hips (the dive, the slip, the flips, the spins)
+      if (!(t > 20.7 && t < 21.6)) { const s2 = Mo.root.scale.y || 1, dy = (Mo.body.position.y + 0.015) * s2; hipPose(Mo, EM.px, EM.pz, EM.yw, EM.hip + dy, EM.oz); }
+    },
+    camera(X, t, P, T) {
+      const k = (a, b) => sg(t, a, b), M0 = models[X.hi];
+      switch (X.shot) {
+        case 1: { const u = k(0, 3.0); W(5.2 - 0.7 * u, 0.45 + 0.3 * u, -4.2 - 0.8 * u, P); W(-5.0, 2.4 + 0.2 * u, -12.2, T); break; }
+        case 2: { const u = k(3.0, 5.0); W(-5.6 + 0.3 * u, 1.45, -5.8 - 0.2 * u, P); W(-9.7, 1.3, -9.8, T); break; }
+        case 3: { const u = k(5.0, 6.6); W(BX + 0.75 - 0.2 * u, BY + 1.5, -15.3 + 1.95 - 0.35 * u, P); W(BX, BY + 1.6, -15.3, T); X.roll = 0.02; break; }
+        case 4: { const z = Math.min(EM.z, -8.9), yh = t < 9.05 ? Math.max(EM.hip, 0.6) : 0.4; W(4.6, 2.4 + 0.5 * Math.max(0, yh - 2), z + 0.7, P); W(BX, yh, z, T); break; }
+        case 5: { const u = k(9.4, 11.0); W(-6.2 + 0.2 * u, 1.35, -8.0, P); W(-9.7, 1.75, -9.8, T); break; }
+        case 6: { const u = k(11.0, 15.0); if (t < 14.38) { W(-10.9 + 0.3 * u, 1.45, -5.9, P); W(-6.3, t > 13.6 ? 0.6 : 1.0, -8.7, T); } else { W(-6.3, 1.35, -8.0, P); W(-9.7, 1.6, -9.8, T); } break; } // (then the girls: 2, 1, 0)
+        case 7: { const u = k(15.0, 16.6); W(-3.2, -1.5, -6.9 - 0.3 * u, P); W(-4.8, -1.62 - 0.1 * u, -8.0, T); X.roll = 0.04 * Math.sin(t * 1.4); break; }
+        case 8: { const u = k(16.6, 18.0), fy = t < 17.4 ? Math.max(0.9, EM.hip) : 1.0; W(-12.2 + 0.4 * u, 0.65, 2.6, P); W(t < 17.4 ? OX + EM.x - OX : -7.4, fy, t < 17.4 ? EM.z : -2.6, T); T.x = t < 17.4 ? OX + EM.x : T.x; T.z = t < 17.4 ? OZ + EM.z : T.z; break; }
+        case 9: { const u = k(18.0, 20.4); W(-8.7, 1.45, 0.9 + 0.25 * u, P); W(-8.5, 1.35, -1.85, T); X.roll = -0.02; break; }
+        case 10: { const u = k(20.4, 22.6); W(-12.3 + 0.3 * u, 0.95, -4.3, P); W(-7.6, 1.05, -0.6, T); break; }
+        case 11: { const a = Math.PI / 2 + 3.0 * k(23.3, 23.9) + 0.25 * k(23.9, 24.4); W(-9.75 + 3.0 * Math.cos(a), 1.35 + 0.3 * Math.sin(t * 0.5), -1.8 + 3.0 * Math.sin(a), P); W(-9.8, 1.5, -1.8, T); break; }
+        case 12: { const u = k(24.4, 26.0), lb = k(25.2, 25.6); W(-9.85 - 0.15 * u, 1.2, -0.1 + 0.1 * u, P); W(BX, 2.0 + 3.6 * k(24.45, 25.4) - 1.0 * lb, -7.6 - 6.0 * lb, T); X.roll = 0.03; break; } // (over his shoulder: the giant; then he looks at the board)
+        case 13: { const z = EM.z, yh = EM.hip; if (t > 27.98 && t < 28.42) { W(-1.0, 4.7, -10.7, P); W(BX, 5.3, -7.9, T); X.roll = 0.06; break; } /* (behind him, his fist into its jaw) */ W(3.4, 3.3 + 0.5 * k(27.45, 28.15), Math.max(-14.0, Math.min(-8.2, z + 0.4)), P); W(BX, Math.max(3.2, yh + 0.3), Math.max(-14.5, Math.min(-8.0, z)), T); if (t > 28.1 && t < 28.35) X.roll = 0.05; break; }
+        case 14: { const u = k(28.6, 30.6); W(BX + 1.0, BY + 0.85 + 0.55 * u, -9.1 + 0.15 * u, P); W(BX, BY + 0.85 + 0.6 * u, -11.45, T); break; }
+        case 15: { const u = k(30.6, 33.4), a = -0.35 - 1.0 * u, r = 3.5; W(BX - Math.sin(a) * r, BY + 1.05, -11.45 + Math.cos(a) * r, P); W(BX, BY + 1.05 - 0.1 * u, -11.45, T); break; }
+        default: { if (M0) { const u = k(33.4, 35); X.head(X.hi, 0.05, 0.03, 0.78 - 0.16 * u, P); X.head(X.hi, 0, 0.05, 0, T); } }
+      }
+    },
+    restore(X) { spec.stop(X); FXK.eyes(models[X.hi], 0xff6a1a, true); PERK.start('emerson', X.hi); },
+    stop(X) { for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.spl, F.mist, F.fire, F.bub, F.drop]) if (p) p.clear(); bend = 0;
+      const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = true; M.root.visible = true; M.body.rotation.order = 'XYZ'; M.body.rotation.set(0, 0, 0); M.body.position.set(0, -0.015, 0); } },
+  };
+  return mkCut(spec);
+})();
+
+const CUTX = [CUTA, CUTE, CUTS, CUTJ, CUTV, CUTM], CUTK = { sungye: CUTS, jehan: CUTJ, victor: CUTV, emerson: CUTM };
 const cutOn = () => { for (const c of CUTX) if (c.on) return c; return null; };
 const CUT = {
   get on() { return !!cutOn(); }, get t() { const c = cutOn(); return c ? c.t : 0; }, get riseU() { return CUTA.riseU; }, get fxV() { return CUTA.fxV; },
@@ -6276,6 +6657,13 @@ function netCutLive(rdt, now) {
   if (NET.role === 'host') { netHostPre(now); CUT.tick(rdt); netHostPost(now); netCutHost(); }
   else { netGuestRx(now); if (NET.buf.length > 30) NET.buf.splice(0, NET.buf.length - 12); CUT.tick(rdt); netGuestSend(now); }
 }
+// (v251) Emerson's Knockout in the match: every PERFECT pulls a stream of embers out of the other player and into him
+//  (his stamina up 4%, theirs down 6%); a MEGA PERFECT sets off OVERDRIVE - a callout, and 6 s of fire round him
+function emerFx(idx, k) {
+  PERK.steal(idx);
+  if (k === 2) { const h = sim.P[idx]; callout('OVERDRIVE', `${h ? h.prof.name : 'Emerson'} · 155 at everything · movement 130 · 6 s`, 'good', 1600); try { CUTSYN.boom(0.6); CUTSYN.whoomp(true); } catch (e) {} }
+  else if (idx === 0) toast('KNOCKOUT · +4% stamina · theirs −6%', 900);
+}
 window.__nightCut = CUT; window.__cute = CUTE; window.__perk = PERK; window.__cutk = CUTK; window.__cutSkip = () => cutSkipPress(); // (for testing)
 window.__warden = TITAN; Object.defineProperty(window, '__models', { get: () => models }); // (for testing)
 const H = {
@@ -6289,7 +6677,7 @@ const H = {
     if (!online && h.idx === 0 && CUTK[key] && !CUT.on) { warmEnd(); CUTK[key].start(h); return; }
     if (online && NET.live && !NET.dbl && CUTK[key]) { netCutPower(h.idx, key); return; } // (v247: online the cutscene plays on both screens, at the next break)
     powerFx(h.idx, key);
-    const ab = sim.ABILITY[key]; callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'sungye' ? 'reach+ · movement 120 · +5 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '120 at everything · every shot spins the reels'}`, 'good', 2200);
+    const ab = sim.ABILITY[key]; callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'emerson' ? 'every PERFECT steals 6% stamina · 140 above 70%' : key === 'sungye' ? 'reach+ · movement 120 · +5 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '120 at everything · every shot spins the reels'}`, 'good', 2200);
     try { AU.whoosh(0); } catch (e) {}
   },
   board: () => renderBoard(),
@@ -6299,6 +6687,7 @@ const H = {
     else hint(`Get to the ball with ${isTouch ? 'the stick' : '<kbd>WASD</kbd>'} · hold ${BTN} as it comes and let go when the cursor hits yellow (close to the ball, holding it sets you up)`);
   },
   strike(idx, info, bD) {
+    if (info && info.emer) emerFx(idx, info.emer); // (v251: Emerson's Knockout - the steal, and OVERDRIVE)
     goldBall(false); if (info && Array.isArray(info.reel)) { reelHud(info.reel, idx); if (info.reel[0] === 0 && info.reel[1] === 0 && info.reel[2] === 0) goldBall(true); } // (v246: Victor's reels; v247: the JACKPOT's golden ball)
     if (idx === 0 && NET.live && NET.role === 'guest') NET.cap = info; // (our own strike, made on this screen: sent to the host)
     // (v169) online host: the friend's strike comes into our game as soon as it arrives, but the ball we draw is a
@@ -8745,7 +9134,7 @@ for (const p of ['nole', 'mur', 'sin', 'alc', 'zve']) {
 // a short firm punch that moves with the step in, met well in front, and the racket held pointing at the target for a
 // beat - so he shares Federer's volleys instead of the generic ones
 STYLE_DEFS.pete.keys.vfh = STYLE_DEFS.fed.keys.vfh; STYLE_DEFS.pete.keys.vbh = STYLE_DEFS.fed.keys.vbh;
-STYLE_DEFS.ansh = STYLE_DEFS.cpu; STYLE_DEFS.saayan = STYLE_DEFS.sin; STYLE_DEFS.edwin = STYLE_DEFS.zve; STYLE_DEFS.sungye = STYLE_DEFS.nole; STYLE_DEFS.jehan = STYLE_DEFS.sin; STYLE_DEFS.victor = STYLE_DEFS.alc; // (v242: Edwin swings like Zverev - long levers, two-handed backhand; Sungye like Djokovic)
+STYLE_DEFS.ansh = STYLE_DEFS.cpu; STYLE_DEFS.saayan = STYLE_DEFS.sin; STYLE_DEFS.edwin = STYLE_DEFS.zve; STYLE_DEFS.sungye = STYLE_DEFS.nole; STYLE_DEFS.jehan = STYLE_DEFS.sin; STYLE_DEFS.victor = STYLE_DEFS.alc; STYLE_DEFS.emerson = STYLE_DEFS.sin; // (v242: Edwin swings like Zverev - long levers, two-handed backhand; Sungye like Djokovic)
  // (v233: Saayan swings like Sinner - clean, modern, two-handed backhand)
  STYLE_DEFS.cus = STYLE_DEFS.cpu; // the custom player plays the tidy all-court style with a two-handed backhand
 for (const k in STYLE_DEFS) for (const kind in STROKES_COMMON) if (!STYLE_DEFS[k].keys[kind]) STYLE_DEFS[k].keys[kind] = STROKES_COMMON[kind];
@@ -8889,7 +9278,7 @@ function buildSrvWarp(st) {
 // is eased part of the way toward the contact direction: authored at full lag, the head all but stopped there while the
 // hand and hips moved on, then snapped through the last frames. The amounts were picked per stroke (measured tip speed:
 // the head now keeps speeding up into the ball, the lag still reads).
-const LAG_EASE = { edwin: [0.4, 0.25], sungye: [0.35, 0.25], jehan: [0.35, 0.25], victor: [0.4, 0.3], saayan: [0.35, 0.25], fed: [0.12, 0.25], rafa: [0.35, 0], nole: [0.35, 0.25], kyr: [0.4, 0.2], sin: [0.35, 0.25], alc: [0.4, 0.3], waw: [0.4, 0.4], dpo: [0.4, 0.25], zve: [0.4, 0.3], pete: [0.4, 0.4], mur: [0.35, 0.25], fri: [0.4, 0.3], she: [0.4, 0.3], med: [0.4, 0.3], cpu: [0.35, 0], cus: [0.35, 0], ansh: [0.35, 0] };
+const LAG_EASE = { edwin: [0.4, 0.25], sungye: [0.35, 0.25], jehan: [0.35, 0.25], victor: [0.4, 0.3], emerson: [0.4, 0.3], saayan: [0.35, 0.25], fed: [0.12, 0.25], rafa: [0.35, 0], nole: [0.35, 0.25], kyr: [0.4, 0.2], sin: [0.35, 0.25], alc: [0.4, 0.3], waw: [0.4, 0.4], dpo: [0.4, 0.25], zve: [0.4, 0.3], pete: [0.4, 0.4], mur: [0.35, 0.25], fri: [0.4, 0.3], she: [0.4, 0.3], med: [0.4, 0.3], cpu: [0.35, 0], cus: [0.35, 0], ansh: [0.35, 0] };
 for (const k in STYLES) {
   const st = STYLES[k], E = LAG_EASE[k] || LAG_EASE.cpu;
   ['fh', 'bh'].forEach((kind, j) => {
@@ -11046,6 +11435,10 @@ const LOOKS = {
   victor: { face: { nose: 0.95, noseW: 1.0, jaw: 0.96, chin: 0.98, brow: 0.95, stubble: 0, eye: 0x1e130c }, mh: { round: 0.45, oval: 0.25, rect: 0 }, skin: 0xebc8a8, redEyes: true,
           shirt: 0xf6f6f3, shorts: 0x2d3340, sock: 0xffffff, shoe: 0xf4f4f4, sole: 0xd4a017, hair: 0x0c0a09, hairStyle: 'crop', headwear: 'none', racket: 0x1a1c22, sleeves: true, height: 0.94,
           build: { arm: 0.86, fore: 0.88, leg: 0.92, chest: 0.86, waist: 0.86, thin: 1.4, shorts: 0.42, sleeve: 0.45 } },
+  // (v251: from his photo - tallish and strong; messy brown hair that sticks up in wet spikes, thick brows, a navy sweater)
+  emerson: { face: { nose: 1.04, noseW: 1.02, jaw: 1.06, chin: 1.03, brow: 1.2, stubble: 0, eye: 0x2a170c }, mh: { round: 0.3, oval: 0.35, rect: 0.15 }, skin: 0xefc3a4, redEyes: true,
+          shirt: 0x1b2232, shorts: 0x2b2e35, collar: 0x1b2232, sock: 0xffffff, shoe: 0xf4f4f4, sole: 0x1b2232, hair: 0x3a2818, hairStyle: 'spiky', headwear: 'none', racket: 0x1a1c22, sleeves: true, height: 1.08,
+          build: { arm: 1.16, fore: 1.1, leg: 1.08, chest: 1.06, waist: 0.98, shorts: 0.5 } },
   // Custom: an athletic build, short dark hair, a purple shirt with optic-yellow trim, black shorts
   cus:  { face: { nose: 1.02, jaw: 1.02, brow: 1.05, stubble: 0.2, eye: 0x4a3220 }, skin: 0xd9a77f, shirt: 0x5b34c9, shorts: 0x15171b, collar: 0xd9f23e, sock: 0xffffff, shoe: 0xf4f4f4, sole: 0x5b34c9, hair: 0x2a1d15, hairStyle: 'crop', headwear: 'none', racket: 0x2a2d33, sleeves: true,
           build: { arm: 1.02, fore: 1.02, leg: 1.02, chest: 1.02, waist: 0.96, shorts: 0.42, sleeve: 0.42 } },
@@ -11808,6 +12201,7 @@ function hairEdge(a, style) {
   if (style === 'long') e = lerpPts([[0, 0.62], [0.6, 0.55], [0.9, 0.32], [1.15, -0.1], [1.35, -0.4], [1.6, -0.45], [2.0, -0.75], [3.15, -0.9]], a);
   // (v243) mop: a full cut with a fringe falling over the forehead to the brows, over the tops of the ears, down to the nape
   else if (style === 'mop') e = lerpPts([[0, 0.34], [0.35, 0.36], [0.7, 0.33], [1.0, 0.22], [1.22, 0.12], [1.42, 0.1], [1.6, 0.02], [1.9, -0.22], [2.4, -0.46], [3.15, -0.56]], a);
+  else if (style === 'spiky') e = lerpPts([[0, 0.44], [0.35, 0.45], [0.7, 0.4], [1.0, 0.26], [1.22, 0.12], [1.42, 0.07], [1.6, 0.06], [1.9, -0.18], [2.4, -0.42], [3.15, -0.5]], a); // (v251: Emerson - a short messy fringe)
   else if (style === 'medium') e = lerpPts([[0, 0.6], [0.5, 0.56], [0.85, 0.44], [1.15, 0.1], [1.3, -0.14], [1.42, -0.12], [1.52, -0.02], [1.65, 0.0], [1.8, -0.12], [2.0, -0.36], [2.4, -0.6], [3.15, -0.66]], a);
   else e = lerpPts([[0, 0.63], [0.5, 0.6], [0.85, 0.48], [1.15, 0.14], [1.3, -0.12], [1.42, -0.15], [1.5, 0.08], [1.6, 0.17], [1.75, 0.1], [1.95, -0.22], [2.3, -0.48], [3.15, -0.55]], a);
   if (style === 'curly') e -= 0.05 * sstep(1.0, 0.5, a);
@@ -11819,7 +12213,7 @@ function hairInfo(al, uy, uz, look) {
   const style = look.hairStyle, a = Math.abs(al), front = Math.max(0, uz);
   let m = 0, mT = 0;
   // (longer hair ends in uneven locks rather than a straight cut: the edge wanders round the head below the ears)
-  const lock = style === 'long' || style === 'medium' || style === 'curly' ? (0.035 * Math.sin(al * 23 + 0.7) + 0.022 * Math.sin(al * 41 + 2.1) + 0.012 * Math.sin(al * 67)) * sstep(0.2, -0.2, uy) * (style === 'long' ? 1.4 : 0.8) : style === 'mop' ? (0.03 * Math.sin(al * 29 + 0.4) + 0.02 * Math.sin(al * 53 + 1.3) + 0.012 * Math.sin(al * 83)) + 0.05 * Math.sin(al * 0.9 + 0.6) * sstep(0.9, 0, Math.abs(al)) : 0; // (v243: the mop's fringe ends in uneven strands, a little longer on one side)
+  const lock = style === 'long' || style === 'medium' || style === 'curly' ? (0.035 * Math.sin(al * 23 + 0.7) + 0.022 * Math.sin(al * 41 + 2.1) + 0.012 * Math.sin(al * 67)) * sstep(0.2, -0.2, uy) * (style === 'long' ? 1.4 : 0.8) : style === 'mop' || style === 'spiky' ? (0.03 * Math.sin(al * 29 + 0.4) + 0.02 * Math.sin(al * 53 + 1.3) + 0.012 * Math.sin(al * 83)) + 0.05 * Math.sin(al * 0.9 + 0.6) * sstep(0.9, 0, Math.abs(al)) : 0; // (v243: the mop's fringe ends in uneven strands, a little longer on one side)
   for (const da of [-0.07, 0, 0.07]) { const e = hairEdge(Math.min(Math.PI, Math.abs(a + da)), style) + lock; m += sstep(e - 0.04, e + 0.07, uy) / 3; mT += sstep(e - 0.06, e + 0.3, uy) / 3; }
   const nz = 1 - sstep(0.8, 0.97, uy); // no ripples at the crown
   let T;
@@ -11827,6 +12221,9 @@ function hairInfo(al, uy, uz, look) {
   else if (style === 'curly') { const be = Math.asin(uy); const cb = look.curlBig || 0; T = 0.015 + 0.007 * cb + (0.017 + 0.009 * cb) * sstep(-0.1, 0.85, uy) + (0.008 + 0.004 * cb) * nz * Math.abs(Math.sin(al * 13) * Math.sin(be * 15) + Math.sin(al * 7 + 1) * Math.sin(be * 9 + 2)) * 0.5; }
   else if (style === 'long') T = 0.008 + 0.012 * sstep(0, 0.9, uy) + 0.004 * Math.max(0, -uz) + 0.003 * nz * Math.sin(a * 11 + uy * 5) + 0.004 * sstep(-0.1, -0.6, uy) * sstep(0.9, 1.5, a); // (lies close to the head and neck: thicker read as a helmet)
   else if (style === 'mop') T = 0.006 + 0.017 * sstep(0.15, 0.75, uy) + 0.011 * front * sstep(0.28, 0.62, uy) - 0.004 * sstep(0.9, 1, uy) * (1 - front) + 0.0025 * nz * Math.sin(al * 19 + uy * 5); // (thick on top, the fringe standing off the forehead)
+  // (v251) spiky: wet, messy hair standing up in clumps and spikes all over the top, a short ragged fringe
+  else if (style === 'spiky') { const be = Math.asin(Math.max(-1, Math.min(1, uy))), sp = Math.max(0, Math.sin(al * 7 + 0.5) * Math.sin(be * 9 + 1.2)), sp2 = Math.max(0, Math.sin(al * 13 + 2.0) * Math.sin(be * 15 + 0.4));
+    T = 0.005 + 0.013 * sstep(0.3, 0.75, uy) + 0.006 * front * sstep(0.32, 0.6, uy) - 0.003 * sstep(0.9, 1, uy) + nz * sstep(0.25, 0.6, uy) * (0.016 * Math.pow(sp, 2.2) + 0.009 * Math.pow(sp2, 2.5)); }
   else if (style === 'crop') T = 0.003 + 0.009 * sstep(0.35, 0.75, uy) - 0.0025 * sstep(0.85, 1, uy) + 0.005 * sstep(0.55, 0.85, uy) * front;   // faded at the sides, fuller on top
   // curltop: tight and short at the sides and back, a scruffy mop of curls on top falling a little toward the front
   else if (style === 'curltop') { const be = Math.asin(uy); T = 0.004 + 0.016 * sstep(0.38, 0.75, uy) - 0.004 * sstep(0.85, 1, uy) + 0.007 * sstep(0.45, 0.8, uy) * sstep(0.1, 0.8, front) + 0.009 * nz * sstep(0.35, 0.7, uy) * Math.abs(Math.sin(al * 11) * Math.sin(be * 13) + Math.sin(al * 6 + 1) * Math.sin(be * 8 + 2)) * 0.5; }
@@ -12057,7 +12454,7 @@ function buildHead(look, headG, add) {
     const k = 0.35 + 0.65 * c;
     return [sk.r + (hr.r * s - sk.r) * k, sk.g + (hr.g * s - sk.g) * k, sk.b + (hr.b * s - sk.b) * k, Math.min(1, c * 1.15)];
   });
-  const HT2 = hairTextures(look.hairStyle === 'curly' || look.hairStyle === 'curltop' ? 'curly' : look.hairStyle === 'long' || look.hairStyle === 'medium' || look.hairStyle === 'mop' ? 'wavy' : 'straight');
+  const HT2 = hairTextures(look.hairStyle === 'curly' || look.hairStyle === 'curltop' ? 'curly' : look.hairStyle === 'long' || look.hairStyle === 'medium' || look.hairStyle === 'mop' || look.hairStyle === 'spiky' ? 'wavy' : 'straight');
   const hairM = new THREE.MeshStandardMaterial({ vertexColors: true, map: HT2.map, normalMap: HT2.normal, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.6, metalness: 0, side: THREE.DoubleSide, alphaTest: POST.on ? 0.14 : 0.5 });
   hairM.vertexAlphas = true; hairM.alphaToCoverage = true; // (a soft, anti-aliased hairline with multisampling; v163 high graphics: the hairline fades over a wider band instead of a cut edge)
   add(headG, hairGeo, hairM, 0, 0, 0);
@@ -13533,11 +13930,12 @@ const PLAYER_INFO = {
   sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): a little more reach, movement 120, and every other rating goes up 5 each time he hits the ball, up to 170.' },
   jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.5% for every second the rally lasts.' },
   victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 120 at everything, shades on, and every shot spins three reels. 777 is MEGA PERFECT with a golden ball 35% quicker, cherries MEGA 20% quicker, bells ULTRA + full stamina, stars ULTRA + 5 PERFECT shots, diamonds ULTRA + 30 to everything for 8 shots. A pair is PERFECT or better and quicker; no match earns a lucky coin, and 3 coins make the next spin a JACKPOT.' },
+  emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 6% of the other player’s stamina and gives him 4%; above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
   cus: { tag: 'Your player · right-handed · two-handed backhand', sig: 'Build your own: drag each rating anywhere from 0 to 250 (most tour players sit between 65 and 130). No special ability.' },
   kyr: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (110): a low, quick toss struck on the way up (release a touch earlier). Whippy forehand, great hands, slow feet.' },
 };
 const STAT_ROWS = [['serve', 'Serve'], ['fh', 'Forehand'], ['bh', 'Backhand'], ['net', 'Volley'], ['slice', 'Slice'], ['drop', 'Drop shot'], ['speed', 'Movement']];
-const ROSTER = ['saayan', 'ansh', 'edwin', 'sungye', 'jehan', 'victor', 'fed', 'rafa', 'nole', 'sin', 'alc', 'kyr', 'waw', 'dpo', 'zve', 'pete', 'mur', 'fri', 'she', 'med', 'cus']; // (v220) Ansh first
+const ROSTER = ['saayan', 'ansh', 'edwin', 'sungye', 'jehan', 'victor', 'emerson', 'fed', 'rafa', 'nole', 'sin', 'alc', 'kyr', 'waw', 'dpo', 'zve', 'pete', 'mur', 'fri', 'she', 'med', 'cus']; // (v220) Ansh first
 // (v239) only ultra-low graphics draws the players with these sculpted bodies (everything else uses the MakeHuman ones),
 //  so only it prepares them. Before, every setting sculpted all 17 in the background - and when the worker thread
 //  failed (it ran out of stack on Saayan's build) that work fell back onto the game itself: a half-second freeze
@@ -14254,7 +14652,7 @@ function showEnd(w) {
 // The two games talk directly (WebRTC, through PeerJS; its free public server only introduces them). Each side keeps
 // one small "this is my current state" object and sends the whole of it every time, so a lost or late message is
 // simply replaced by the next one.
-const NET_V = 5, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
+const NET_V = 6, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
 const NET_SITE = 'https://night-session2.netlify.app/'; // (v250: the game's website moved to Netlify)
 // the connection, on the scoreboard: the round trip to your friend and whether it's direct or through the relay
 let netPingT = 0;
@@ -14882,7 +15280,7 @@ function netPeerOf() { return NET.R ? NET.R.peers()[0] || null : null; }
 // that went to sleep, say); anyone waiting there looks back at spot 1 every 10 s.
 // (v246) Custom Random: a queue of its own (its own spots), only the custom characters with cutscenes
 const NET_QSLOTS = 3, netSlot = k => `q${NET_V}${NET.pool === 'custom' ? 'c' : ''}-${k}`;
-const NET_CPOOL = ['saayan', 'edwin', 'sungye', 'jehan', 'victor'];
+const NET_CPOOL = ['saayan', 'edwin', 'sungye', 'jehan', 'victor', 'emerson'];
 function netFindRandom(pool) { NET.pool = pool === 'custom' ? 'custom' : 'pro'; NET.qGen++; NET.qTries = 0; netOpen(netSlot(1), 'guest', 'random', 1); }
 async function netOpen(code, role, mode = 'code', slot = 0) {
   netPubIp(); // (v241: are we on the same Wi-Fi as them?)
