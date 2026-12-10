@@ -2,6 +2,34 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v258 — Emerson's cutscene: the girls roast him, a better fight, redesigned ABGs
+- **The roast (new, right after he slips and belly-flops in):**
+  - The three girls sprint to the edge, crying with laughter. ABG 1: "NOOO! He SLIPPED!"
+  - He comes up gasping, spits out the pool and wipes his face. You see this through ABG 2's phone as she records (REC on screen). ABG 2: "Bro is NOT okay."
+  - ABG 3 does an impression of him: his flex, "Watch thiiis.", then a windmilling fake slip (with a slide whistle).
+  - ABG 2 kneels at the edge filming, peace sign up: "Say hi to the group chat!" (with a photo click)
+  - Emerson, deadpan in the water: "...I meant to do that."
+  - ABG 1 holds up a 0: "ZERO." Hands on hips.
+  - He sinks slowly, one arm up, bubbles, gone. ABG 2: "...and he's gone." ABG 3 waves bye.
+  - The girls giggle throughout. The rest of the cutscene plays as before, just later (the cutscene is about 5 s longer).
+- **Speaker names are bigger** in the dialogue box, and the ABGs' names are pink.
+- **The ABGs, redesigned:**
+  - Long, glossy hair with caramel / ash / honey ends and soft waves. It covers the ears now and frames the face.
+  - Glam makeup: a bolder, longer winged liner, deeper lips, more blush. Warmer skin tones.
+  - Real pleated skirts: ABG 1 grey plaid, ABG 2 white, ABG 3 black.
+  - Accessories: ABG 1 has sunglasses up on her head, ABG 2 a big pink bow, ABG 3 a cream headband.
+  - ABG 2's phone screen shows her recording.
+- **The fight, better animated:**
+  - Emerson bounces in a boxer's stance, his weight shifting and fists moving.
+  - The shark's lunge shoves him back a step. He winds up before the tentacle punch and drives his hips into the kick.
+  - Orange motion trails follow his foot on the kicks and the backflip, and his fist on the punch and the uppercut.
+  - The sharks are alive in their guard: bobbing, swaying, heads turning, jaws snapping.
+    - The first coils back before it lunges and thrashes while he drains it.
+    - The second draws the trident back before the thrust and stumbles when he takes it.
+  - The girls run and back away on their feet instead of sliding. They tremble while hiding and flinch at every hit.
+  - The girls' poses blend smoothly from one to the next.
+- **Online:** a cutscene queued behind another now waits up to 75 s (was 45) before playing its effects without the cutscene, since Emerson's runs about 53 s.
+
 ## v257 — Emerson's cutscene: the girls talk, smoother moves, real shadows
 - **The girls talk now**, named **ABG 1**, **ABG 2** and **ABG 3** in the dialogue box:
   - ABG 2: "He's actually doing it." · ABG 3: "Don't belly flop!"
