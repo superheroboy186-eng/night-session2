@@ -2,6 +2,19 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v257 — Emerson's cutscene: the girls talk, smoother moves, real shadows
+- **The girls talk now**, named **ABG 1**, **ABG 2** and **ABG 3** in the dialogue box:
+  - ABG 2: "He's actually doing it." · ABG 3: "Don't belly flop!"
+  - ABG 1: "TEN! TEN! TEN!" · ABG 3: "Okay... that was actually clean." · ABG 2: "...and he's gone."
+  - ABG 1: "WHAT IS THAT?!" · ABG 3: "Did he just—" · ABG 2: "EMERSON!"
+  - ABG 1: "...okay. TEN." · ABG 2: "I got ALL of that on video."
+  - Whoever is talking nods and gestures while she speaks.
+- **Emerson moves better:**
+  - Every joint eases into its next pose, so nothing snaps between moves (punches and kicks still land sharp).
+  - He breathes in his stance.
+  - His head tracks whichever shark (or the kraken) he's fighting.
+- **Higher quality:** the sun follows the cutscene to the pool, so Emerson, the girls, the sharks, the diving board and tower cast real shadows on the deck. It goes back to the court afterwards.
+
 ## v256 — Victor: new combos, a WILD, never worse than GOOD; a smaller reel display
 **Victor's Jackpot** (still 130 at everything after the cutscene):
 - Every shot is now **never worse than GOOD** (it was never worse than PERFECT).

@@ -6271,7 +6271,10 @@ const CUTM = (() => {
     title: '<small>Emerson</small><b>KNOCKOUT</b><i>every hit steals stamina (PERFECT 6% · GOOD 3% · EARLY/LATE 1.5%) · 140 above 70% · a MEGA PERFECT = 6 s of OVERDRIVE (155)</i>',
     B: [3.0, 5.0, 6.6, 9.4, 11.0, 15.0, 16.6, 18.0, 20.4, 22.6, 24.4, 26.0, 28.6, 30.6, 33.4], titleAt: [31.0, 33.3], quietCuts: [7, 11, 16],
     subs: [['emerson', 0.5, 2.8], ['the deep end', 15.25, 16.5]],
-    lines: [['Watch this.', 5.25, 6.5, 'EMERSON', 14], ['Back off.', 17.75, 18.5, 'EMERSON', 12], ['...Watch this.', 25.55, 26.5, 'EMERSON', 16]],
+    lines: [['He’s actually doing it.', 0.9, 2.6, 'ABG 2', 18], ['Don’t belly flop!', 3.2, 4.7, 'ABG 3', 16], ['Watch this.', 5.25, 6.5, 'EMERSON', 14],
+      ['TEN! TEN! TEN!', 9.75, 10.9, 'ABG 1', 14], ['Okay... that was actually clean.', 12.3, 13.45, 'ABG 3', 24], ['...and he’s gone.', 14.45, 15.0, 'ABG 2', 20],
+      ['WHAT IS THAT?!', 16.65, 17.5, 'ABG 1', 16], ['Back off.', 17.75, 18.5, 'EMERSON', 12], ['Did he just—', 24.0, 24.5, 'ABG 3', 20], ['EMERSON!', 25.0, 25.5, 'ABG 2', 12],
+      ['...Watch this.', 25.55, 26.5, 'EMERSON', 16], ['...okay. TEN.', 31.6, 32.7, 'ABG 1', 14], ['I got ALL of that on video.', 33.45, 34.9, 'ABG 2', 22]],
     slo: t => t > 7.9 && t < 9.0 ? 0.42 : t > 13.6 && t < 14.15 ? 0.6 : t > 16.85 && t < 17.45 ? 0.45 : t > 18.7 && t < 18.78 ? 0.08 : t > 18.5 && t < 18.85 ? 0.45 : t > 21.0 && t < 21.07 ? 0.08 : t > 20.95 && t < 21.2 ? 0.35 : t > 23.28 && t < 23.9 ? 0.13 : t > 25.36 && t < 25.42 ? 0.1 : t > 28.15 && t < 28.22 ? 0.06 : t > 28.05 && t < 28.3 ? 0.2 : t > 27.5 && t < 28.35 ? 0.4 : t > 28.95 && t < 29.1 ? 0.5 : 1,
     bpm: t => t > 15.0 && t < 16.6 ? 52 + 34 * sg(t, 15.8, 16.6) : 0,
     grade(t) {
@@ -6299,7 +6302,7 @@ const CUTM = (() => {
       // ---- the deck ----
       const tileT = CUTP.canvas(256, 256, (g, w, h) => { g.fillStyle = '#e7ecee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b9c4c9'; g.lineWidth = 3; for (let i = 0; i <= w; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
       tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
-      const deck = (x0, x1, z0, z1) => { const t = tileT.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / 1.2, (z1 - z0) / 1.2); const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshStandardMaterial({ map: t, roughness: 0.25, metalness: 0.05 })); m.rotation.x = -Math.PI / 2; m.position.set(OX + (x0 + x1) / 2, 0.002, OZ + (z0 + z1) / 2); root.add(m); };
+      const deck = (x0, x1, z0, z1) => { const t = tileT.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / 1.2, (z1 - z0) / 1.2); const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshStandardMaterial({ map: t, roughness: 0.25, metalness: 0.05 })); m.receiveShadow = true; m.rotation.x = -Math.PI / 2; m.position.set(OX + (x0 + x1) / 2, 0.002, OZ + (z0 + z1) / 2); root.add(m); };
       deck(-13, -6.25, -19, 17); deck(6.25, 13, -19, 17); deck(-6.25, 6.25, -19, -12.5); deck(-6.25, 6.25, 12.5, 17);
       // ---- the pool ----
       const poolT = CUTP.canvas(256, 256, (g, w, h) => { g.fillStyle = '#5fb3d8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(30,90,120,.35)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
@@ -6322,12 +6325,12 @@ const CUTM = (() => {
       F.portal.rotation.x = -Math.PI / 2; F.portal.position.set(OX + PORT[0], -2.57, OZ + PORT[1]); root.add(F.portal);
       // ---- the springboard ----
       const conc = std(0xd9dde0, 0.8), steel = std(0xc8ced3, 0.3, 0.8), blue = std(0x2a6fb8, 0.5);
-      box(1.3, 2.9, 2.6, conc, BX, 1.45, -15.9); box(1.6, 0.12, 0.25, blue, BX, 2.98, -14.9);
+      box(1.3, 2.9, 2.6, conc, BX, 1.45, -15.9).castShadow = true; box(1.6, 0.12, 0.25, blue, BX, 2.98, -14.9);
       for (const sx of [-0.34, 0.34]) { box(0.05, 4.2, 0.05, steel, BX + sx, 2.1, -17.3); box(0.05, 0.05, 2.4, steel, BX + sx * 1.45, 4.0, -16.2); box(0.05, 1.0, 0.05, steel, BX + sx * 1.45, 3.5, -15.1); }
       for (let y = 0.3; y < 3.0; y += 0.3) box(0.68, 0.04, 0.05, steel, BX, y, -17.3);
       F.board = new THREE.Group(); F.board.position.set(OX + BX, 3.0, OZ + BZ0); root.add(F.board);
       const bt = CUTP.canvas(64, 512, (g, w, h) => { g.fillStyle = '#f2f5f7'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d3da'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2); g.fillStyle = '#2a6fb8'; g.fillRect(0, h - 30, w, 30); });
-      const bm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, BLEN), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6 })); bm.position.z = BLEN / 2; F.board.add(bm);
+      const bm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, BLEN), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6 })); bm.position.z = BLEN / 2; bm.castShadow = true; F.board.add(bm);
       // ---- three friends: soft features and a little makeup, long dark hair, pleated skirts; scorecards; one films ----
       const GL = (skin, shirt, skirt, hair, h, mh) => ({ face: { nose: 0.92, noseW: 0.92, jaw: 0.9, chin: 0.94, brow: 0.55, stubble: 0, eye: 0x1a100a, mk: 1 }, mh: Object.assign({ asi: 0.6, round: 0.45, oval: 0.45, rect: 0, fem: 1 }, mh || {}), skin, shirt, shorts: skirt, collar: shirt, sock: 0xffffff, shoe: 0xf6f6f6, sole: 0xe6e6e6, hair, hairStyle: 'long', headwear: 'none', racket: 0x222222, sleeves: true, height: h,
         build: { arm: 0.72, fore: 0.72, leg: 0.82, chest: 0.7, waist: 0.66, thin: 1.6, shorts: 0.4, sleeve: 0.42 } });
@@ -6415,6 +6418,8 @@ const CUTM = (() => {
     start(X) {
       for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.spl, F.mist, F.fire, F.bub, F.drop]) { p.clear(); p.pts.visible = true; }
       F.root.visible = true; F.girls.forEach(g => { g.M.root.visible = true; g.c.material.map = g.t10; }); F.phone.visible = true; bend = 0; X.ext.rg = 0;
+      F.keySave = [key.position.clone(), key.target.position.clone()]; key.target.position.set(OX - 5, 0, OZ - 7); key.position.set(OX - 5 + 8, 25, OZ - 7 + 12); // (v257: real shadows on the deck)
+      if (F.sm) F.sm.clear();
       const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = false; FXK.prepEyes(M, 0xff6a1a); FXK.eyes(M, 0xff6a1a, false); M.armL.hand.add(F.fists[0]); M.armR.hand.add(F.fists[1]); }
       F.sh.forEach(S => { S.root.visible = false; S.root.scale.setScalar(1.1); });
       F.tri.parent !== scene && scene.add(F.tri);
@@ -6526,6 +6531,8 @@ const CUTM = (() => {
         else if (t < 29.4) { const peek = t > 23.95 && t < 24.6 ? 1 : 0; FXK.kneel(M, 1 - 0.5 * peek); for (const [Ar, sd] of [[M.armL, 1], [M.armR, -1]]) { sl(Ar.sh, -2.4, 0, sd * 0.9, 1 - peek, 'XZY'); sl(Ar.elbow, -2.3, 0, 0, 1 - peek); } M.neck.rotation.x += 0.2 * (1 - peek); }
         else if (t < 30.8) up(sg(t, 29.4, 29.8), true);
         else { if (i === 1 && t > 32.2) FXK.phone(M, 1, 1); else { cardUp(1); cU = true; } }
+        { const nm = 'ABG ' + (i + 1), say = spec.lines.find(L => L[3] === nm && t > L[1] && t < L[2]); if (say) { const k = Math.min(1, (t - say[1]) * 6, (say[2] - t) * 6); M.neck.rotation.x += 0.07 * Math.sin(t * 13 + i) * k; M.neck.rotation.y += 0.12 * Math.sin(t * 4.3 + i) * k; M.neck.rotation.z += 0.05 * Math.sin(t * 3 + i) * k;
+          if (!cU && !(i === 1 && (t < 7.6 || t > 32.2)) && !(t > 17.6 && t < 29.4)) { sl(M.armR.sh, -0.55 + 0.1 * Math.sin(t * 6), 0, -0.25, k, 'XZY'); sl(M.armR.elbow, -1.7, 0, 0, k); sl(M.armR.hand, 0.2, 0.6 * Math.sin(t * 7), 0, k); } } } // (v257: they talk - a nod, a gesture)
         if (i === 1) F.phone.visible = t < 7.6 || t > 32.2;
         g.c.visible = cU; if (cU) { M.root.updateMatrixWorld(true); M.armL.hand.getWorldPosition(Va); M.armR.hand.getWorldPosition(Vb); g.c.position.addVectors(Va, Vb).multiplyScalar(0.5); g.c.position.y += 0.12; g.c.lookAt(camera.position); const mp = cLow ? g.tLow : g.t10; if (g.c.material.map !== mp) { g.c.material.map = mp; g.c.material.needsUpdate = true; } }
       });
@@ -6664,6 +6671,14 @@ const CUTM = (() => {
         if (t > 34.2) Mo.neck.rotation.z += 0.1 * sg(t, 34.2, 34.5);
       }
       if (!skipHip) { const s2 = Mo.root.scale.y || 1, dy = (Mo.body.position.y + 0.015) * s2; hipPose(Mo, EM.px, EM.pz, EM.yw, EM.hip + dy, EM.oz); }
+      // (v257) he breathes; he looks at whoever he's fighting
+      if (!(t > 15.0 && t < 16.85) && !(t > 7.85 && t < 9.35)) { const br = Math.sin(t * 2.4); Mo.chest.rotation.x -= 0.025 * br; Mo.armL.sh.rotation.z += 0.012 * br; Mo.armR.sh.rotation.z -= 0.012 * br; }
+      { let tg = null; const [SA, SB, SC] = F.sh; if (t > 17.6 && t < 19.95) tg = SA; else if (t > 19.95 && t < 21.3) tg = SB; else if (t > 22.5 && t < 23.9) tg = SC; else if (t > 24.5 && t < 25.5) tg = F.krHead;
+        if (tg && (tg.root ? tg.root.visible : tg.visible)) { (tg.root || tg).getWorldPosition(Va); const fy = (EM.yaw || 0) + (EM.yw || 0); let d = Math.atan2(Va.x - (OX + EM.x), Va.z - (OZ + EM.z)) - fy; d = Math.atan2(Math.sin(d), Math.cos(d)); Mo.neck.rotation.y += Math.max(-0.75, Math.min(0.75, d)) * 0.8; } }
+      // (v257) ease every joint toward its pose - no snaps between moves (it holds still across the cuts where he jumps)
+      { const SM = F.sm || (F.sm = new Map()), cutJ = [9.35, 11.0, 15.0, 16.85, 26.0].some(c => (F.smT || 0) < c && t >= c), hot = [[18.62, 18.76], [20.92, 21.1], [23.12, 23.36], [25.24, 25.42], [27.95, 28.22]].some(([h0, h1]) => t > h0 && t < h1), snap = cutJ || hot || Math.abs(t - (F.smT || 0)) > 0.25, a = 1 - Math.exp(-Math.max(0.001, X.dt || 0.016) * 22);
+        for (const b of [Mo.armL.sh, Mo.armL.elbow, Mo.armL.hand, Mo.armR.sh, Mo.armR.elbow, Mo.armR.hand, Mo.legL.hip, Mo.legL.knee, Mo.legR.hip, Mo.legR.knee, Mo.torso, Mo.chest, Mo.neck]) { let q = SM.get(b); if (!q || snap) { SM.set(b, b.quaternion.clone()); continue; } q.slerp(b.quaternion, a); b.quaternion.copy(q); }
+        F.smT = t; }
       { const fist = t > 16.85 && t < 29.4, k0 = 0.3; for (const [Ar, f] of [[Mo.armL, F.fists[0]], [Mo.armR, F.fists[1]]]) { Ar.hand.scale.setScalar(fist ? k0 : 1); f.visible = fist; if (fist) { f.scale.set(0.043 / k0, 0.05 / k0, 0.048 / k0); f.position.set(0, -0.058 / k0, 0.008 / k0); } } } // (v253: fists)
     },
     camera(X, t, P, T) {
@@ -6690,6 +6705,7 @@ const CUTM = (() => {
     },
     restore(X) { spec.stop(X); FXK.eyes(models[X.hi], 0xff6a1a, true); PERK.start('emerson', X.hi); },
     stop(X) { for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.spl, F.mist, F.fire, F.bub, F.drop]) if (p) p.clear(); bend = 0;
+      if (F.keySave) { key.position.copy(F.keySave[0]); key.target.position.copy(F.keySave[1]); F.keySave = null; }
       const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = true; M.root.visible = true; M.body.rotation.order = 'XYZ'; M.body.rotation.set(0, 0, 0); M.body.position.set(0, -0.015, 0); M.armL.hand.scale.setScalar(1); M.armR.hand.scale.setScalar(1); }
       if (F.fists) for (const f of F.fists) { if (f.parent) f.parent.remove(f); f.visible = false; } },
   };
