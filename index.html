@@ -1359,7 +1359,7 @@ function createSim(H, cfg) {
   const wardenOk = () => !cfg.net && !cfg.practice && P.length === 2 && P[0].prof.key === 'edwin';
   function warden(h) {
     S.warden = true; h.warden = true;
-    h.prof = Object.assign({}, h.prof, { serve: 150, fh: 150, bh: 150, net: 150, speed: 110, slice: 150, drop: 150 });
+    h.prof = Object.assign({}, h.prof, { serve: 155, fh: 155, bh: 155, net: 155, speed: 110, slice: 155, drop: 155 }); // (v253: 155, was 150)
     H.warden && H.warden(h);
   }
   // (v246) Sungye's, Jehan's and Victor's abilities (and, online, Edwin's): at 80% stamina, in a 1v1 match. Offline
@@ -1369,17 +1369,17 @@ function createSim(H, cfg) {
   function power(h) {
     const key = h.prof.key; h.powered = true; h.pwT = S.t; h.pwN = 0;
     if (key === 'jehan') { h.prof = Object.assign({}, h.prof, { serve: 120, fh: 160, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); S.domain = { team: h.team, idx: h.idx }; }
-    if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 120, fh: 120, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); // (v249: 120, was 110)
-    if (key === 'sungye') h.prof = Object.assign({}, h.prof, { speed: 120 });
+    if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 140, fh: 140, bh: 140, net: 140, speed: 130, slice: 140, drop: 140 }); // (v253: 140, movement 130 - was 120)
+    if (key === 'sungye') h.prof = Object.assign({}, h.prof, { serve: 110, fh: 110, bh: 110, net: 110, speed: 120, slice: 110, drop: 110 }); // (v253: 110 at everything, movement 120)
     if (key === 'emerson') h.emOD = 0; // (v251: Knockout - his ratings follow his stamina; see statFor)
     H.power && H.power(h, key, !!cfg.net);
   }
-  // Jehan's domain: the other side's legs get heavier the longer the rally goes (1.5% a second, never below 30%)
-  const domSlow = a => { if (!S.domain || a.team === S.domain.team) return 1; if (S.phase !== 'rally') { S.rally.t0 = undefined; return 1; } if (S.rally.t0 === undefined) S.rally.t0 = S.t; return Math.max(0.3, 1 - 0.015 * Math.max(0, S.t - S.rally.t0)); };
+  // Jehan's domain: the other side's legs get heavier the longer the rally goes (v253: 1.2% a second, was 1.5; never below 30%)
+  const domSlow = a => { if (!S.domain || a.team === S.domain.team) return 1; if (S.phase !== 'rally') { S.rally.t0 = undefined; return 1; } if (S.rally.t0 === undefined) S.rally.t0 = S.t; return Math.max(0.3, 1 - 0.012 * Math.max(0, S.t - S.rally.t0)); };
   // Victor's reels: three of five symbols (0 = the 7)
   const REEL_N = 5;
   // (v249) the 7 comes up a little more often than the rest (28%, the others 18% each)
-  function spinReels() { const one = () => { const x = Math.random(); return x < 0.28 ? 0 : 1 + Math.min(3, Math.floor((x - 0.28) / 0.18)); }; return [one(), one(), one()]; }
+  function spinReels() { const one = () => { const x = Math.random(); return x < 0.36 ? 0 : 1 + Math.min(3, Math.floor((x - 0.36) / 0.16)); }; return [one(), one(), one()]; } // (v253: the 7 36%, the others 16%)
   // a stroke's timing, after Jehan's domain or Victor's reels have had their say: [quality, timing error, reels]
   // (v247) Victor's Jackpot, reworked - every three of a kind does its own thing (v249: all of it stronger):
   //   7 7 7  JACKPOT       MEGA PERFECT, and a golden ball 35% quicker
@@ -1388,29 +1388,30 @@ function createSim(H, cfg) {
   //   stars  LUCKY STREAK  ULTRA PERFECT, and his next 5 shots never worse than PERFECT
   //   diamonds DIAMOND     ULTRA PERFECT, and +30 to every rating for his next 8 shots
   //   a pair: one step better (never worse than PERFECT), 6% quicker.  No match: a lucky coin - the 3rd makes the next spin a JACKPOT
+  //   (v253: all of it much stronger - see the numbers below: 140 at everything, every triple MEGA, a pair ULTRA+, never worse than PERFECT, 2 coins)
   //   reels sent on: [a, b, c, coins after this spin]
   function powerQ(h, q, e, w0) {
     if (!h.powered || !isMe(h)) return [q, e, null];
     const key = h.prof.key, worse = q === 'good' || q === 'ok' || q === 'bad', sg = Math.sign(e || 1), atLeast = () => worse ? ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0)] : [q, e];
     if (key === 'jehan' && worse) return ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0), null];
     if (key !== 'victor') return [q, e, null];
-    let r = spinReels(); if ((h.vicCoins || 0) >= 3) { r = [0, 0, 0]; h.vicCoins = 0; }
+    let r = spinReels(); if ((h.vicCoins || 0) >= 2) { r = [0, 0, 0]; h.vicCoins = 0; } // (v253: 2 lucky coins, was 3)
     const tri = r[0] === r[1] && r[1] === r[2], pair = !tri && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]), streak = (h.vicStreak || 0) > 0;
     if (streak) h.vicStreak--;
     if (h.vicDia > 0) h.vicDia--;
     let out;
     if (tri) { const sy = r[0];
-      if (sy === 0) { h.vicSp = 1.35; out = ['mega', 0]; } else if (sy === 1) { h.vicSp = 1.2; out = ['mega', 0]; }
-      else { out = ['ultra', sg * Math.min(Math.abs(e), 0.1 * w0)]; if (sy === 2) h.stamina = 1; else if (sy === 3) h.vicStreak = 5; else h.vicDia = 8; } }
-    else if (pair) { h.vicSp = 1.06; out = q === 'perfect' ? ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)] : q === 'ultra' || q === 'mega' ? [q, e] : ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0)]; }
-    else { h.vicCoins = Math.min(3, (h.vicCoins || 0) + 1); out = streak ? atLeast() : [q, e]; }
+      // (v253) every three of a kind is a MEGA PERFECT now, each with its own extra
+      out = ['mega', 0]; if (sy === 0) h.vicSp = 1.5; else if (sy === 1) h.vicSp = 1.3; else if (sy === 2) { h.stamina = 1; h.vicSp = 1.15; } else if (sy === 3) h.vicStreak = 8; else h.vicDia = 10; }
+    else if (pair) { h.vicSp = 1.12; out = q === 'mega' ? [q, e] : ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)]; } // (v253: a pair is ULTRA PERFECT or better, 12% quicker)
+    else { h.vicCoins = Math.min(2, (h.vicCoins || 0) + 1); out = streak ? (q === 'mega' ? [q, e] : ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)]) : atLeast(); } // (v253: never worse than PERFECT; on a LUCKY STREAK, ULTRA)
     return [out[0], out[1], [r[0], r[1], r[2], h.vicCoins || 0]];
   }
   function summon() {
     if (!S.summonReady || S.summoned || !summonOk()) return false;
     const a = P4[2], me = P[0], o = PROFILES.ansh;
-    // (v242) summoned, he plays at 75 at everything (his card still says 1) (v236: was 120)
-    a.prof = Object.assign({}, o, { serve: 75, fh: 75, bh: 75, net: 75, speed: 75, slice: 75, drop: 75 }); a.hand = o.hand || 1; a.ai = true; a.summoned = true; a.summonT = S.t;
+    // (v242) summoned, he plays at 85 at everything (v253; was 75 - his card still says 1) (v236: was 120)
+    a.prof = Object.assign({}, o, { serve: 85, fh: 85, bh: 85, net: 85, speed: 85, slice: 85, drop: 85 }); a.hand = o.hand || 1; a.ai = true; a.summoned = true; a.summonT = S.t;
     // he comes up beside Saayan's half of the court, a few metres in, on the other side from him
     const hx = Math.sign(me.pos.x) || 1;
     a.pos.x = clamp(-hx * 2.4, -3.6, 3.6); a.pos.z = a.side * (S.phase === 'rally' ? 6.5 : 4.1); a.vel.x = a.vel.z = 0;
@@ -1786,12 +1787,12 @@ function createSim(H, cfg) {
     mur: { name: 'Lob genius', desc: 'Below 50% stamina every lob is MEGA PERFECT.' },
     fri: { name: 'Serve plus one', desc: 'The first forehand after his own serve plays at 115.' },
     she: { name: 'Overhead hammer', desc: 'Every overhead is struck GOOD or better, whatever the timing, and with a 95 volley rating (other volleys stay at 75).' },
-    edwin: { name: 'Shadow Titan', desc: 'At 80% stamina he summons the Shadow Titan, a giant of smoke and fire that stands beside him for the rest of the match: his eyes turn red and he plays at 150 at everything (movement 110).' },
-    sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): a little more reach, movement 120, and every other rating goes up 5 each time he hits the ball, up to 170.' },
-    jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.5% for every second of the rally.' },
-    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 120 at everything, and every shot spins three reels (7s come up most). 777 JACKPOT: MEGA PERFECT and a golden ball 35% quicker. Cherries: MEGA PERFECT, 20% quicker. Bells: ULTRA and full stamina. Stars: ULTRA and his next 5 shots PERFECT+. Diamonds: ULTRA and +30 to everything for 8 shots. A pair: one step better (PERFECT or better), 6% quicker. No match: a lucky coin - the 3rd makes the next spin a JACKPOT.' },
-    emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 6% of the other player’s stamina and gives him 4%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
-    saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 75 at everything - for the rest of the match: 2 v 1.' },
+    edwin: { name: 'Shadow Titan', desc: 'At 80% stamina he summons the Shadow Titan, a giant of smoke and fire that stands beside him for the rest of the match: his eyes turn red and he plays at 155 at everything (movement 110).' },
+    sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
+    jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second of the rally.' },
+    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 140 at everything (movement 130), and every shot spins three reels (7s come up most) - and is never worse than PERFECT. Every three of a kind is a MEGA PERFECT: 777 with a golden ball 50% quicker, cherries 30% quicker, bells with full stamina, stars with his next 8 shots ULTRA or better, diamonds with +40 to everything for 10 shots. A pair is ULTRA PERFECT or better and 12% quicker. No match: a lucky coin - the 2nd makes the next spin a JACKPOT.' },
+    emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 6% of the other player’s stamina and gives him 4%; a GOOD steals 3% and gives him 2%; an EARLY or LATE steals 1.5% and gives him 1%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
+    saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 85 at everything - for the rest of the match: 2 v 1.' },
     med: { name: 'Deep wall', desc: 'From 2 m or more behind the baseline his forehand and backhand both play at 118, and his returns of serve are never worse than GOOD.' },
   };
   // (Alcaraz's forehand charge: the rating of his 1st, 2nd and 3rd forehand, then round again; h.alcN = which is next)
@@ -1806,8 +1807,8 @@ function createSim(H, cfg) {
   function statFor(h, kind) {
     let v = h.prof[kind]; if (!isMe(h)) return v;
     const st = h.stamina, key = h.prof.key;
-    if (key === 'sungye' && h.powered && kind !== 'speed') v = Math.min(170, v + 5 * (h.pwN || 0)); // (v246: Breaking Point)
-    if (key === 'victor' && h.vicDia > 0) v += 30; // (v247: DIAMOND; v249: +30)
+    if (key === 'sungye' && h.powered && kind !== 'speed') v = Math.min(182, v + 6 * (h.pwN || 0)); // (v246: Breaking Point; v253: +6 a hit, up to 182)
+    if (key === 'victor' && h.vicDia > 0) v += 40; // (v247: DIAMOND; v249: +30; v253: +40)
     // (v251) Emerson's Knockout: OVERDRIVE (6 s after a MEGA PERFECT) 155 / movement 130; above 70% stamina 140 / movement 120
     if (key === 'emerson' && h.powered) { if ((h.emOD || 0) > S.t) v = Math.max(v, kind === 'speed' ? 130 : 155); else if (st > 0.7) v = Math.max(v, kind === 'speed' ? 120 : 140); }
     if (key === 'fed' && kind === 'net' && st <= 0.5) v = Math.max(v, 115);
@@ -2390,7 +2391,9 @@ function createSim(H, cfg) {
     if (POWER[h.prof.key] && isMe(h) && !h.powered && h.stamina <= 0.8 && powerOk() && (cfg.net || h.idx === 0)) power(h);
     if (h.powered && h.prof.key === 'sungye') { h.pwN = (h.pwN || 0) + 1; } // (v246: Breaking Point - each hit, +5 to everything but movement)
     // (v251) Emerson's Knockout: every PERFECT (or better) steals 6% of the other side's stamina and gives him 4%; a MEGA PERFECT sets off 6 s of OVERDRIVE
-    if (h.powered && h.prof.key === 'emerson' && isMe(h) && info.perfect) { for (const o of P) if (o.team !== h.team) o.stamina = Math.max(0, o.stamina - 0.06); h.stamina = Math.min(1, h.stamina + 0.04); info.emer = 1;
+    //  (v253) a GOOD does half that (3% / 2%), an EARLY or LATE half again (1.5% / 1%)
+    const emK = info.perfect ? 1 : info.q === 'good' ? 0.5 : info.q === 'ok' ? 0.25 : 0;
+    if (h.powered && h.prof.key === 'emerson' && isMe(h) && emK) { for (const o of P) if (o.team !== h.team) o.stamina = Math.max(0, o.stamina - 0.06 * emK); h.stamina = Math.min(1, h.stamina + 0.04 * emK); info.emer = 1; info.emk = emK;
       if (info.q === 'mega') { h.emOD = S.t + 6; info.emer = 2; } }
     if (info.serve) S.rally.t0 = S.t; // (v246: when the rally started - Jehan's domain counts from here) // (v242: the Warden - a cutscene plays) // (v234: on its own - the cutscene plays)
     const r = S.rally, ret = !info.serve && r.isServe && r.lastHitter >= 0 && r.lastHitter !== h.team; // (v224: a return of serve)
@@ -4048,18 +4051,18 @@ function hitSoundOf(info) {
 let callTimer = 0, toastTimer = 0, qualTimer = 0, roTimer = 0;
 // (v246) Victor's reels: three little windows spin and land, a beat apart, then say what it was worth
 // (v247) every three of a kind has its own name and power; a row of lucky coins fills on every miss
-const REEL_SYM = ['7', '🍒', '🔔', '★', '♦'], REEL_WIN = ['JACKPOT · MEGA · GOLDEN BALL', 'CHERRY BOMB · MEGA', 'RING THE BELL · ULTRA · STAMINA FULL', 'LUCKY STREAK · ULTRA · 5 PERFECT', 'DIAMOND · ULTRA · +30 FOR 8 SHOTS'];
+const REEL_SYM = ['7', '🍒', '🔔', '★', '♦'], REEL_WIN = ['JACKPOT · MEGA · GOLDEN BALL', 'CHERRY BOMB · MEGA', 'RING THE BELL · MEGA · STAMINA FULL', 'LUCKY STREAK · MEGA · 8 ULTRA', 'DIAMOND · MEGA · +40 FOR 10 SHOTS'];
 let reelT = null;
 function reelHud(r, who) {
   const el = $('reelHud'); if (!el) return; clearTimeout(reelT); const cells = el.querySelectorAll('i'), lab = el.querySelector('b'), coins = el.querySelector('.rcoins');
   if (!r) { el.classList.remove('on', 'win', 'jack', 'tri'); goldBall(false); return; }
   const tri = r[0] === r[1] && r[1] === r[2], pair = !tri && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]), nc = r[3] || 0;
   el.classList.remove('win', 'jack', 'tri'); el.classList.add('on'); lab.textContent = (who === 1 ? 'THEIR SPIN' : 'SPIN') + '…';
-  if (coins) coins.innerHTML = [0, 1, 2].map(k => `<s class="${k < nc ? 'on' : ''}"></s>`).join('');
+  if (coins) coins.innerHTML = [0, 1].map(k => `<s class="${k < nc ? 'on' : ''}"></s>`).join('');
   cells.forEach(c => { c.classList.add('spin'); c.textContent = REEL_SYM[Math.floor(Math.random() * 5)]; });
   let k = 0; const land = () => { const c = cells[k]; c.classList.remove('spin'); c.textContent = REEL_SYM[r[k]]; c.style.color = r[k] === 0 ? '#e0141c' : r[k] === 3 ? '#e0a000' : r[k] === 4 ? '#1690c8' : ''; try { CUTSYN.tick(1.2); } catch (e) {} k++;
     if (k < 3) reelT = setTimeout(land, 110); else {
-      lab.textContent = tri ? REEL_WIN[r[0]] : pair ? 'PAIR · PERFECT+' : nc >= 3 ? 'NEXT SPIN: JACKPOT!' : `NO MATCH · LUCKY COIN ${nc}/3`;
+      lab.textContent = tri ? REEL_WIN[r[0]] : pair ? 'PAIR · ULTRA+' : nc >= 2 ? 'NEXT SPIN: JACKPOT!' : `NO MATCH · LUCKY COIN ${nc}/2`;
       if (tri || pair) el.classList.add(tri ? (r[0] === 0 ? 'jack' : 'tri') : 'win'); if (tri) try { CUTSYN.ding(r[0] === 0 ? 1.5 : 1.25); if (r[0] === 0) CUTSYN.coins(8); } catch (e) {}
       reelT = setTimeout(() => el.classList.remove('on'), tri ? 1700 : 1100); } };
   reelT = setTimeout(land, 160);
@@ -4447,7 +4450,7 @@ const CUTA = (() => {
       set.visible = true; if (window.__sky) { skyV = window.__sky.visible; window.__sky.visible = false; }
       SUMFX.tint(0xffe2a0, 0xffffff, 0xfff0c0, 0xffe6a8, 0xffd76a); SUMFX.hide(); SUMUI.reset();
       const c = $c(); c.hidden = false; c.classList.remove('bars', 'dark', 'cold', 'red'); $('cutTitle').classList.remove('on', 'slam'); $('cutSub').classList.remove('on', 'lyric', 'hit'); $('cutSub').textContent = '';
-      $('cutTitle').classList.remove('low'); $('cutTitle').innerHTML = '<small>2 v 1</small><b>ANSH</b><span>has joined the fight</span><i>Powered up · 75 at everything</i>';
+      $('cutTitle').classList.remove('low'); $('cutTitle').innerHTML = '<small>2 v 1</small><b>ANSH</b><span>has joined the fight</span><i>Powered up · 85 at everything</i>';
       $('cutLine').classList.remove('on'); $('cutLineT').textContent = ''; $('cutLine').querySelector('b').textContent = 'SAAYAN';
       c.querySelector('.cflash').style.background = '#ffffff'; c.querySelector('.cflash').style.opacity = '1';
       requestAnimationFrame(() => { c.classList.add('bars', 'dark', 'cold'); });
@@ -4954,7 +4957,7 @@ const CUTE = (() => {
       TITAN.show(false); TITAN.pose.roar = 0; TITAN.pose.eyes = 0; TITAN.pose.fire = 0.2; TITAN.pose.smoke = 1.3; TITAN.pose.smokeSize = 1; TITAN.pose.smokeA = 1; TITAN.pose.driftX = 0;
       SUMFX.tint(0xff3018, 0xffb0a0, 0xff6a50, 0xff4a30, 0xff4a2a); SUMFX.hide(); SUMUI.reset();
       const c = $c(); c.hidden = false; c.classList.remove('bars', 'dark', 'cold'); c.classList.add('red'); $('cutTitle').classList.remove('on', 'slam'); $('cutSub').classList.remove('on', 'lyric', 'hit'); $('cutSub').textContent = '';
-      $('cutTitle').classList.add('low'); $('cutTitle').innerHTML = '<small>Edwin summons</small><b>SHADOW TITAN</b><span>has risen</span><i>Red eyes · 150 at everything · movement 110</i>';
+      $('cutTitle').classList.add('low'); $('cutTitle').innerHTML = '<small>Edwin summons</small><b>SHADOW TITAN</b><span>has risen</span><i>Red eyes · 155 at everything · movement 110</i>';
       $('cutLine').classList.remove('on'); $('cutLineT').textContent = ''; $('cutLine').querySelector('b').textContent = 'EDWIN';
       c.querySelector('.cflash').style.background = '#ffffff'; c.querySelector('.cflash').style.opacity = '1';
       requestAnimationFrame(() => { c.classList.add('bars', 'dark'); });
@@ -5288,9 +5291,9 @@ const PERK = (() => {
   api.start = (kind, idx) => { api.prep(); if (!list.some(e => e.idx === idx)) list.push({ kind, idx }); };
   api.reset = () => { list.length = 0; if (P) { P.clear(); P.pts.visible = false; } if (ARC) { ARC.hideAll(); ARC.G.visible = false; } };
   // (v251) Emerson's steal: embers pulled out of the other player and streaming into him
-  api.steal = idx => { api.prep(); const Mo = models[idx], Oi = idx === 0 ? 1 : 0, Mt = models[Oi]; if (!Mo || !Mt) return; P.pts.visible = true;
+  api.steal = (idx, amt) => { api.prep(); const nS = Math.round(46 * (amt || 1)); const Mo = models[idx], Oi = idx === 0 ? 1 : 0, Mt = models[Oi]; if (!Mo || !Mt) return; P.pts.visible = true;
     const A = Mt.root.position, B = Mo.root.position, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, T = Math.min(1.2, d / 26);
-    for (let i = 0; i < 46; i++) { const y0 = 0.4 + Math.random() * 1.2, y1 = 0.6 + Math.random() * 0.9, tt = T * (0.85 + Math.random() * 0.3); P.emit(A.x + (Math.random() - 0.5) * 0.4, y0, A.z + (Math.random() - 0.5) * 0.4, 1.5 * dx / tt, (y1 - y0) / tt + (Math.random() - 0.5), 1.5 * dz / tt, tt, 0.09 + Math.random() * 0.06, 1, 1, 0.5, 0.1, 1, 0.2, 0.02); } };
+    for (let i = 0; i < nS; i++) { const y0 = 0.4 + Math.random() * 1.2, y1 = 0.6 + Math.random() * 0.9, tt = T * (0.85 + Math.random() * 0.3); P.emit(A.x + (Math.random() - 0.5) * 0.4, y0, A.z + (Math.random() - 0.5) * 0.4, 1.5 * dx / tt, (y1 - y0) / tt + (Math.random() - 0.5), 1.5 * dz / tt, tt, 0.09 + Math.random() * 0.06, 1, 1, 0.5, 0.1, 1, 0.2, 0.02); } };
   api.update = (dt, live) => {
     if (!list.length || !P) return;
     if (!live || CUT.on) { P.pts.visible = false; ARC.G.visible = false; return; }
@@ -5931,7 +5934,7 @@ const CUTV = (() => {
   const wheelR = t => t < 11.65 ? 0 : t < 31.2 ? 7.2 * (1 - Math.pow(1 - _cseg(t, 11.65, 12.7), 3)) : 7.2 * (1 - _cseg(t, 31.2, 32.2));
   const spec = {
     D: 33.0, name: 'VICTOR', theme: 'gold', low: true, rimCol: 0xffc84a, nightCol: 0x07050a, rimK: 4,
-    title: '<small>Victor hits the</small><b>JACKPOT</b><i>120 at everything · every shot spins the reels · every three of a kind has its own power · 3 lucky coins = JACKPOT</i>',
+    title: '<small>Victor hits the</small><b>JACKPOT</b><i>140 at everything · every shot spins the reels · every three of a kind is a MEGA PERFECT · 2 lucky coins = JACKPOT</i>',
     B: [2.6, 4.6, 5.4, 7.6, 10.4, 11.6, 15.0, 17.4, 20.2, 23.2, 24.2, 27.0, 30.6], titleAt: [28.8, 31.0], quietCuts: [4, 6, 7, 11],
     subs: [['victor', 0.5, 2.4], ['the house always wins', 12.2, 14.6]],
     lines: [['Let’s see how lucky I am.', 5.8, 7.5, 'VICTOR', 24], ['All in.', 15.3, 16.6, 'VICTOR', 10], ['Come on, come on...', 20.4, 22.2, 'VICTOR', 14]],
@@ -6252,7 +6255,7 @@ const CUTM = (() => {
   const hipH = Mo => Mo.legL.hip.position.y * (Mo.root.scale.y || 1);
   const spec = {
     D: 35.0, name: 'EMERSON', theme: 'red', low: true, hideOpp: true, rimCol: 0xff6a1a, nightCol: 0x05070c, rimK: 4.5,
-    title: '<small>Emerson</small><b>KNOCKOUT</b><i>every PERFECT steals 6% stamina · 140 above 70% · a MEGA PERFECT = 6 s of OVERDRIVE (155)</i>',
+    title: '<small>Emerson</small><b>KNOCKOUT</b><i>every hit steals stamina (PERFECT 6% · GOOD 3% · EARLY/LATE 1.5%) · 140 above 70% · a MEGA PERFECT = 6 s of OVERDRIVE (155)</i>',
     B: [3.0, 5.0, 6.6, 9.4, 11.0, 15.0, 16.6, 18.0, 20.4, 22.6, 24.4, 26.0, 28.6, 30.6, 33.4], titleAt: [31.0, 33.3], quietCuts: [7, 11, 16],
     subs: [['emerson', 0.5, 2.8], ['the deep end', 15.25, 16.5]],
     lines: [['Watch this.', 5.25, 6.5, 'EMERSON', 14], ['Back off.', 17.75, 18.5, 'EMERSON', 12], ['...Watch this.', 25.55, 26.5, 'EMERSON', 16]],
@@ -6267,7 +6270,7 @@ const CUTM = (() => {
       if (t > 29.9 && t < 30.6) o.bright = 1 + 0.35 * (1 - lin(t, 29.9, 30.6));
       return o;
     },
-    fov: (X, t) => X.shot === 1 ? 52 : X.shot === 11 ? 56 : X.shot === 12 ? 62 : X.shot === 13 ? 52 : X.shot === 15 ? 50 : X.shot === 7 ? 60 : X.shot === 8 ? 54 : X.shot === 2 ? 40 : 0,
+    fov: (X, t) => X.shot === 10 ? 56 : X.shot === 9 ? 50 : X.shot === 1 ? 52 : X.shot === 11 ? 56 : X.shot === 12 ? 62 : X.shot === 13 ? 52 : X.shot === 15 ? 50 : X.shot === 7 ? 60 : X.shot === 8 ? 54 : X.shot === 2 ? 40 : 0,
     build(X) {
       const std = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.6 : r, metalness: m || 0 });
       const root = F.root = new THREE.Group(); root.visible = false; scene.add(root); CUT_ROOTS.push(root);
@@ -6392,13 +6395,14 @@ const CUTM = (() => {
       // ---- water, ink, fire ----
       F.spl = FXK.parts(1000, 'drop'); F.mist = FXK.parts(900, 'drop'); F.fire = FXK.parts(1000, 'add'); F.bub = FXK.parts(400, 'add'); F.drop = FXK.parts(300, 'drop');
       F.rings = [0, 1, 2, 3, 4].map(() => CUTP.ring(0xe6f8ff)); F.col = CUTP.column(0xcfeeff); F.shock = CUTP.ring(0xffa040); F.glow = CUTP.disc(0xff7a20);
+      F.fists = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: 0xe9bb9b, roughness: 0.62 })); m.visible = false; return m; });
       F.uw = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 10), new THREE.MeshBasicMaterial({ color: 0x0b6f8f, transparent: true, opacity: 0.55, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false })); F.uw.renderOrder = 999; F.uw.visible = false; scene.add(F.uw); CUT_ROOTS.push(F.uw);
     },
     objects: () => [F.root, ...F.girls.map(g => g.M.root), ...F.girls.map(g => g.c), ...F.sh.map(M => M.root), F.tri, F.kr, F.spl.pts, F.mist.pts, F.fire.pts, F.bub.pts, F.drop.pts, ...F.rings, F.col, F.shock, F.glow, F.phone, F.uw],
     start(X) {
       for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.spl, F.mist, F.fire, F.bub, F.drop]) { p.clear(); p.pts.visible = true; }
       F.root.visible = true; F.girls.forEach(g => { g.M.root.visible = true; g.c.material.map = g.t10; }); F.phone.visible = true; bend = 0; X.ext.rg = 0;
-      const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = false; FXK.prepEyes(M, 0xff6a1a); FXK.eyes(M, 0xff6a1a, false); }
+      const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = false; FXK.prepEyes(M, 0xff6a1a); FXK.eyes(M, 0xff6a1a, false); M.armL.hand.add(F.fists[0]); M.armR.hand.add(F.fists[1]); }
       F.sh.forEach(S => { S.root.visible = false; S.root.scale.setScalar(1.1); });
       F.tri.parent !== scene && scene.add(F.tri);
       for (const i of [0, 1]) if (models[i]) { models[i].cutSnap = true; models[i].rpos = null; }
@@ -6423,7 +6427,7 @@ const CUTM = (() => {
       else if (t < 15.0) vis = false;
       else if (t < 16.85) { x = -4.8; z = -8.0; yaw = -Math.PI / 2 + 0.4 + 1.2 * sg(t, 15.6, 16.2); hip = -1.5 - 0.35 * sg(t, 15.0, 15.9) + 0.4 * sg(t, 16.3, 16.85); px = -0.35 * (1 - sg(t, 15.9, 16.4)); pz = 0.1 * Math.sin(t * 1.3); }
       else if (t < 17.55) { const u = lin(t, 16.85, 17.55); x = lerp(-4.8, E0[0], u); z = lerp(-8.0, E0[1], u); yaw = Math.PI / 2; yw = 2 * Math.PI * sg(u, 0.1, 0.85); hip = -1.5 + (H + 1.5) * u + 11.0 * u * (1 - u); } // (out of the water, over the shark, a spin - and down)
-      else if (t < 22.85) { x = E0[0]; z = E0[1]; yaw = Math.PI / 2; hip = H; }
+      else if (t < 22.85) { x = E0[0]; z = E0[1]; yaw = Math.PI / 2 + (0.65 - Math.PI / 2) * sg(t, 20.7, 20.9) * (1 - sg(t, 22.1, 22.6)); hip = H; } // (square to the second shark for the kick)
       else if (t < 24.4) { const u = sg(t, 22.85, 23.3), d = lin(t, 23.9, 24.15); x = lerp(E0[0], E3[0], u); z = lerp(E0[1], E3[1], u); yaw = Math.PI / 2; hip = H + 1.0 * Math.sin(Math.PI * 0.5 * Math.min(1, lin(t, 22.85, 23.3))) * (1 - d * d); yw = -2 * Math.PI * sg(t, 22.85, 23.28); }
       else if (t < 26.0) { x = E3[0]; z = E3[1]; hip = H; yaw = Math.PI / 2 + (1.04 - Math.PI / 2) * sg(t, 24.45, 24.8) + (2.27 - 1.04) * sg(t, 25.55, 25.85); }
       else if (t < 27.45) { const r = sg(t, 26.2, 26.95), hu = lin(t, 26.95, 27.25), cp = lin(t, 27.25, 27.42); z = t < 26.95 ? -15.6 + 3.3 * r : t < 27.25 ? -12.3 + 0.75 * hu : -11.55;
@@ -6461,8 +6465,8 @@ const CUTM = (() => {
       if (X.once('thr', 20.56)) au('whoosh', 0);
       if (X.once('kick', 21.0)) { CUTSYN.boom(0.6); CUTSYN.thump(1, 80); try { CUTSYN.crack(); } catch (e) {} X.flash('#ffffff', 0.35); X.shake = 0.6; X.punch(); }
       if (X.once('kj', 20.82)) au('whoosh', 0);
-      if (X.once('spB', 21.55)) { CUTSYN.noise(0.8, 'lowpass', 1000, 0.7, 0.45); splash(-4.4, -5.0, 1.1); }
-      if (X.once('plant', 22.2)) { CUTSYN.thump(1, 60); try { CUTSYN.crack(); } catch (e) {} X.shake = 0.4; W(E0[0] + 0.55, 0.02, E0[1] + 0.45, Va); ring(Va, 0.7, 0xff5020); }
+      if (X.once('spB', 21.55)) { CUTSYN.noise(0.8, 'lowpass', 1000, 0.7, 0.45); splash(-5.7, -4.4, 1.1); }
+      if (X.once('toss', 21.6)) au('whoosh', 0);
       if (X.once('jmp', 22.86)) { au('whoosh', 0); for (let k = 0; k < 110; k++) { X.head(X.hi, (Math.random() - 0.5) * 0.2, 0.08 + Math.random() * 0.06, (Math.random() - 0.5) * 0.2, Va); const a = Math.random() * 6.28; F.drop.emit(Va.x, Va.y - Math.random() * 0.9, Va.z, Math.cos(a) * (0.8 + Math.random() * 2), 0.5 + Math.random() * 1.5, Math.sin(a) * (0.8 + Math.random() * 2), 1.6, 0.018 + Math.random() * 0.02, 0.9, 0.8, 0.92, 1); } }
       if (X.once('scL', 22.75)) { CUTSYN.noise(0.6, 'lowpass', 1200, 0.7, 0.4); splash(-5.4, -11.6, 0.9); au('ooh', 0.5); }
       if (X.once('hit3', 23.3)) { CUTSYN.boom(1); try { CUTSYN.crack(); } catch (e) {} CUTSYN.tone('sine', 1250, 1150, 3.0, 0.03); X.flash('#ffffff', 0.5); W(-8.55, 2.05, -10.2, Va); F.shock.visible = true; F.shock.position.copy(Va); X.ext.sh3 = 23.3; }
@@ -6527,8 +6531,8 @@ const CUTM = (() => {
       else if (t >= 16.62 && t < 19.98) { const o = lin(t, 16.62, 17.15), ln = sg(t, 18.4, 18.7); let xx = t < 17.15 ? lerp(-4.6, -7.0, o) : -7.0 - 1.05 * ln, zz = t < 17.15 ? lerp(-8.9, -9.3, o) : -9.3 + 0.68 * ln, yy = t < 17.15 ? -1.0 * (1 - o) + 3.2 * o * (1 - o) : 0;
         shBase(SA, xx, zz, 0, face(xx, zz, E0[0], E0[1])); if (t < 17.15) { hipPose(SA, 0.6 * (1 - o), 0, 0, hipH(SA) + yy, 0); }
         if (t < 18.4) { guard(SA, sg(t, 17.1, 17.5)); SA.jaw.rotation.x = 0.2 + 0.15 * Math.max(0, Math.sin(t * 5)); }
-        else { sl(SA.armL.sh, -1.6, 0, 0.5, 1, 'XZY'); sl(SA.armR.sh, -1.6, 0, -0.5, 1, 'XZY'); sl(SA.armL.elbow, -0.6, 0, 0, 1); sl(SA.armR.elbow, -0.6, 0, 0, 1); SA.torso.rotation.x += 0.5 * ln; SA.jaw.rotation.x = 0.8 * ln; SA.shk.rotation.x = -0.35 * ln; }
-        if (t > 18.7) { SA.jaw.rotation.x = 0.9; const d = sg(t, 18.85, 19.95); SA.root.scale.set(1.1 * (1 - 0.1 * d), 1.1 * (1 - 0.4 * d), 1.1 * (1 - 0.1 * d)); FXK.kneel(SA, d * 0.85); for (const Ar of [SA.armL, SA.armR]) sl(Ar.sh, -0.3, 0, 0, d, 'XZY');
+        else { sl(SA.armL.sh, 0.7, 0, 0.35, 1, 'XZY'); sl(SA.armR.sh, 0.7, 0, -0.35, 1, 'XZY'); sl(SA.armL.elbow, -0.4, 0, 0, 1); sl(SA.armR.elbow, -0.4, 0, 0, 1); SA.torso.rotation.x += 0.28 * ln; SA.jaw.rotation.x = 0.85 * ln; SA.shk.rotation.x = -0.3 * ln; for (const [L, sd] of [[SA.legL, 1], [SA.legR, -1]]) { sl(L.hip, sd > 0 ? -0.7 : 0.3, 0, 0, ln); sl(L.knee, sd > 0 ? 0.7 : 0.2, 0, 0, ln); } } // (jaws first, arms swept back)
+        if (t > 18.7) { SA.jaw.rotation.x = 0.9; const d = sg(t, 18.85, 19.95); SA.root.scale.set(1.1 * (1 - 0.1 * d), 1.1 * (1 - 0.4 * d), 1.1 * (1 - 0.1 * d)); FXK.kneel(SA, d * 0.85); for (const Ar of [SA.armL, SA.armR]) { sl(Ar.sh, -0.2, 0, 0, d, 'XZY'); sl(Ar.elbow, -0.2, 0, 0, d); } SA.shk.rotation.x = -0.4 * (1 - d) + 0.3 * d;
           if (Math.random() < dt * 110) { SA.root.updateMatrixWorld(true); SA.chest.getWorldPosition(Va); X.hand(X.hi, Vb, Math.random() < 0.5 ? 1 : 0); const k2 = 0.3 + Math.random() * 0.2; F.fire.emit(Va.x + (Math.random() - 0.5) * 0.3, Va.y + (Math.random() - 0.5) * 0.5, Va.z, (Vb.x - Va.x) / k2, (Vb.y - Va.y) / k2 + (Math.random() - 0.5) * 0.6, (Vb.z - Va.z) / k2, k2, 0.07 + Math.random() * 0.06, 1, 1, 0.5, 0.1, 1, 0.2, 0.05); } } }
       if (X.once('dieA', 19.97)) inkPop(SA, 1);
       // B: out of the whirlpool, onto the deck with the trident - thrusts - disarmed - kicked back into the pool
@@ -6536,7 +6540,7 @@ const CUTM = (() => {
       if (t > 15.45 && t < 16.62) swim(SB, [PORT[0] - 0.4, -2.1, PORT[1] - 0.2], [-4.7, -0.9, -6.4], 15.45, 16.6);
       else if (t >= 16.62 && t < 21.7) { const o = lin(t, 16.62, 17.2), th = sg(t, 20.5, 20.72), fly = lin(t, 21.0, 21.55);
         let xx = t < 17.2 ? lerp(-4.7, -7.1, o) : -7.1 - 0.65 * th, zz = t < 17.2 ? lerp(-6.4, -6.0, o) : -6.0 - 1.1 * th, yy = t < 17.2 ? -1.0 * (1 - o) + 3.2 * o * (1 - o) : 0, yS = face(xx, zz, E0[0], E0[1]);
-        if (t > 21.0) { xx = -7.75 + 3.35 * fly; zz = -7.1 + 2.1 * fly; yy = 1.0 * Math.sin(Math.PI * fly) - 1.0 * fly * fly; }
+        if (t > 21.0) { xx = -7.75 + 2.05 * fly; zz = -7.1 + 2.7 * fly; yy = 1.0 * Math.sin(Math.PI * fly) - 1.0 * fly * fly; }
         shBase(SB, xx, zz, 0, yS);
         if (t < 17.2) hipPose(SB, 0.6 * (1 - o), 0, 0, hipH(SB) + yy, 0);
         if (t > 21.0) { hipPose(SB, -3.4 * fly, 0.4 * fly, 0, hipH(SB) + 0.5 + yy, 0); for (const Ar of [SB.armL, SB.armR]) sl(Ar.sh, -2.4, 0, 0, 1, 'XZY'); SB.jaw.rotation.x = 0.7; }
@@ -6544,9 +6548,11 @@ const CUTM = (() => {
         else { guard(SB, sg(t, 17.2, 17.6)); sl(SB.armR.sh, -0.9, 0, -0.3, 1, 'XZY'); sl(SB.armR.elbow, -1.2, 0, 0, 1); } }
       // the trident: in the shark's hand; then in his; spun; slammed into the tiles
       F.tri.visible = t > 15.45 && t < 28.6;
-      if (F.tri.visible) { const inSB = t < 20.76, inE = t >= 20.76 && t < 22.2; const Hn = inSB ? SB.armR.hand : M0.armL.hand; (inSB ? SB : M0).root.updateMatrixWorld(true);
-        if (inSB || inE) { Hn.getWorldPosition(Va); Hn.getWorldQuaternion(F.tri.quaternion); F.tri.rotateX(Math.PI); F.tri.position.copy(Va); F.tri.translateY(-0.55); if (inE && t > 21.6) { F.tri.rotateY((t - 21.6) * 16); } }
-        else { W(E0[0] + 0.55, -0.25, E0[1] + 0.45, F.tri.position); F.tri.rotation.set(0.12, 0.7, 0.08); } }
+      if (F.tri.visible) { const inSB = t < 20.76, inE = t >= 20.76 && t < 21.62, TP = [E0[0] + 0.3, E0[1] - 1.25];
+        if (inSB || inE) { const Hn = inSB ? SB.armR.hand : M0.armL.hand; (inSB ? SB : M0).root.updateMatrixWorld(true); Hn.getWorldPosition(Va); Hn.getWorldQuaternion(F.tri.quaternion); F.tri.rotateX(Math.PI); F.tri.position.copy(Va); F.tri.translateY(-0.55); if (inE) X.ext.triP = F.tri.position.clone(); }
+        else if (t < 22.15) { const u = lin(t, 21.62, 22.15), p0 = X.ext.triP || W(E0[0], 1.4, E0[1], Vb); W(TP[0], -0.25, TP[1], Vu); F.tri.position.set(lerp(p0.x, Vu.x, u), lerp(p0.y, Vu.y, u) + 2.4 * Math.sin(Math.PI * u), lerp(p0.z, Vu.z, u)); F.tri.rotation.set(2 * Math.PI * 1.5 * (1 - u) + 0.1, 0.6, 0.05); }
+        else { W(TP[0], -0.25, TP[1], F.tri.position); F.tri.rotation.set(0.1, 0.6, 0.05); } }
+      if (X.once('plantT', 22.15)) { CUTSYN.thump(1, 60); try { CUTSYN.crack(); } catch (e) {} W(E0[0] + 0.3, 0.03, E0[1] - 1.25, Va); ring(Va, 0.6, 0xff5020); }
       // C: out of the deep end in a flying leap at the girls - met in mid-air - frozen - gone
       if (t > 22.7 && t < 23.92) { const jp = lin(t, 22.75, 23.3); const xx = lerp(-5.4, -8.25, jp), zz = lerp(-11.6, -10.25, jp), yy = -0.4 + 2.1 * Math.sin(Math.PI * 0.62 * jp);
         shBase(SC, xx, zz, 0, face(xx, zz, GR[1][0], GR[1][1])); hipPose(SC, 0.7, 0, 0, hipH(SC) + yy, 0);
@@ -6619,13 +6625,14 @@ const CUTM = (() => {
         else { const k = 1 - sg(t, 17.85, 18.3); FXK.kneel(Mo, k); Mo.torso.rotation.x += 0.35 * k; arms(-0.3, 0.6, -0.6, -0.55, -0.1, -0.1, k); Mo.neck.rotation.x -= 0.45 * k; stance(1 - k); }
       } else if (t >= 18.3 && t < 24.4) {
         stance(1);
-        if (t > 18.45 && t < 20.1) { const c = sg(t, 18.45, 18.7), r = 1 - sg(t, 19.95, 20.15); arms(-1.75, 0.15, -0.45, -1.35, -0.15, -0.45, c * r); legs(-0.5, 0.55, 0.35, 0.3, c * r); Mo.torso.rotation.x += 0.15 * c * r; Mo.neck.rotation.x -= 0.15 * c * r; } // (its jaws in his hands)
-        if (t > 20.5 && t < 21.6) { const dg = sg(t, 20.5, 20.66) * (1 - sg(t, 20.78, 20.9)), gb = sg(t, 20.7, 20.78) * (1 - sg(t, 21.4, 21.6));
-          Mo.torso.rotation.z += 0.35 * dg; Mo.torso.rotation.x -= 0.2 * dg; sl(Mo.armL.sh, -1.45, 0, 0.2, gb, 'XZY'); sl(Mo.armL.elbow, -0.7, 0, 0, gb);
-          const ch = sg(t, 20.75, 20.95), ex = sg(t, 20.95, 21.02), rc = sg(t, 21.15, 21.5);
-          sl(Mo.legR.hip, -1.25 * ch * (1 - rc), 0, -1.15 * ch * (1 - rc), 1, 'XZY'); sl(Mo.legR.knee, (1.7 - 1.6 * ex) * ch * (1 - rc) + 0.35 * rc, 0, 0, 1); Mo.torso.rotation.z += 0.55 * ch * (1 - rc); Mo.torso.rotation.x -= 0.2 * ch * (1 - rc);
-          if (ch > 0.01 && rc < 0.99) { hipPose(Mo, 0, 0.12 * ch * (1 - rc), -0.6 * ch * (1 - rc), hipH(Mo), 0); skipHip = true; } }
-        if (t > 21.6 && t < 22.5) { const sp = sg(t, 21.6, 21.75) * (1 - sg(t, 22.3, 22.5)), dn = sg(t, 22.05, 22.2); sl(Mo.armL.sh, -2.9 + 2.2 * dn, 0, 0.3, sp, 'XZY'); sl(Mo.armL.elbow, -0.3 - 0.4 * dn, 0, 0, sp); Mo.torso.rotation.x += 0.35 * dn * sp; legs(-0.5, 0.8, 0.3, 0.7, dn * sp); } // (spin it overhead... down into the tiles)
+        if (t > 18.45 && t < 20.1) { const c = sg(t, 18.45, 18.7), r = 1 - sg(t, 19.95, 20.15), dn = sg(t, 18.9, 19.9); arms(-1.65 + 0.75 * dn, 0.15, -0.45 - 0.3 * dn, -1.45 + 0.65 * dn, -0.15, -0.45 - 0.3 * dn, c * r); legs(-0.5, 0.55 + 0.3 * dn, 0.35, 0.3 + 0.3 * dn, c * r); Mo.torso.rotation.x += (0.15 + 0.25 * dn) * c * r; Mo.neck.rotation.x += (0.25 * dn - 0.15) * c * r; } // (its jaws in his hands - following it down as he drains it)
+        if (t > 20.5 && t < 21.7) { // (the trident slips past him; he grabs the shaft; a straight kick to the chest)
+          const dg = sg(t, 20.5, 20.64) * (1 - sg(t, 20.74, 20.86)), gb = sg(t, 20.66, 20.76) * (1 - sg(t, 21.5, 21.7));
+          Mo.torso.rotation.z -= 0.3 * dg; Mo.chest.rotation.y += 0.45 * dg; sl(Mo.armL.sh, -1.25, 0, -0.35, gb, 'XZY'); sl(Mo.armL.elbow, -0.55, 0, 0, gb);
+          const ch = sg(t, 20.82, 20.96), ex = sg(t, 20.96, 21.02), rc = sg(t, 21.12, 21.45);
+          sl(Mo.legR.hip, -1.65, 0, -0.15, ch * (1 - rc), 'XZY'); sl(Mo.legR.knee, 1.8 - 1.7 * ex, 0, 0, ch * (1 - rc)); sl(Mo.legL.knee, 0.35, 0, 0, ch * (1 - rc));
+          Mo.torso.rotation.x -= 0.35 * ch * (1 - rc); sl(Mo.armR.sh, -0.6, 0, -0.6, ch * (1 - rc), 'XZY'); sl(Mo.armR.elbow, -1.4, 0, 0, ch * (1 - rc)); }
+        if (t > 21.45 && t < 21.9) { const up = sg(t, 21.45, 21.62) * (1 - sg(t, 21.65, 21.9)); sl(Mo.armL.sh, -2.4, 0, 0.2, up, 'XZY'); sl(Mo.armL.elbow, -0.2, 0, 0, up); } // (he tosses it away)
         if (t > 22.85 && t < 24.4) { const j = sg(t, 22.85, 23.05), ex = sg(t, 23.15, 23.28), ld = sg(t, 23.95, 24.25);
           legs(-0.4 * j, 1.6 * j, -0.8 * j, 1.9 * j, 1 - ld); sl(Mo.legR.hip, -1.75 * ex, 0, -0.3 * ex, 1 - ld, 'XZY'); sl(Mo.legR.knee, 0.1, 0, 0, ex * (1 - ld));
           arms(-1.3, 0.9, -1.4, -0.6, -1.1, -1.2, j * (1 - ld)); Mo.torso.rotation.x -= 0.35 * ex * (1 - ld); stance(ld); }
@@ -6644,6 +6651,7 @@ const CUTM = (() => {
         if (t > 34.2) Mo.neck.rotation.z += 0.1 * sg(t, 34.2, 34.5);
       }
       if (!skipHip) { const s2 = Mo.root.scale.y || 1, dy = (Mo.body.position.y + 0.015) * s2; hipPose(Mo, EM.px, EM.pz, EM.yw, EM.hip + dy, EM.oz); }
+      { const fist = t > 16.85 && t < 29.4, k0 = 0.3; for (const [Ar, f] of [[Mo.armL, F.fists[0]], [Mo.armR, F.fists[1]]]) { Ar.hand.scale.setScalar(fist ? k0 : 1); f.visible = fist; if (fist) { f.scale.set(0.043 / k0, 0.05 / k0, 0.048 / k0); f.position.set(0, -0.058 / k0, 0.008 / k0); } } } // (v253: fists)
     },
     camera(X, t, P, T) {
       const k = (a, b) => sg(t, a, b), M0 = models[X.hi];
@@ -6657,8 +6665,8 @@ const CUTM = (() => {
         case 6: { const u = k(11.0, 15.0); if (t < 14.38) { W(-10.9 + 0.3 * u, 1.45, -5.9, P); W(-6.3, t > 13.6 ? 0.6 : 1.0, -8.7, T); } else { W(-6.3, 1.35, -8.0, P); W(-9.7, 1.6, -9.8, T); } break; }
         case 7: { const u = k(15.0, 16.6); W(-6.0, -1.45, -5.2 - 0.3 * u, P); if (t < 15.6) W(-4.8, -1.7, -8.0, T); else W(lerp(-4.8, -2.4, k(15.6, 15.9) * (1 - k(16.0, 16.3))), -1.7, lerp(-8.0, -9.0, k(15.6, 15.9) * (1 - k(16.0, 16.3))), T); if (t > 16.0) X.head(X.hi, 0, 0.05, 0.0, T); X.roll = 0.04 * Math.sin(t * 1.4); break; }
         case 8: { const u = k(16.6, 18.0); W(-11.8 + 0.3 * u, 1.0, -3.6, P); if (t < 17.55) { T.set(OX + EM.x, Math.max(1.0, EM.hip), OZ + EM.z); } else if (t < 17.75) W(E0[0] + 0.6, 1.25, E0[1], T); else { W(-10.1, 1.75, -8.1, P); W(-7.0, 1.45, -7.7, T); } break; }
-        case 9: { const u = k(18.0, 20.4); W(-8.45, 1.45, -6.55 + 0.25 * u, P); W(-8.45, 1.4, -8.65, T); X.roll = -0.02; break; }
-        case 10: { const u = k(20.4, 22.6); W(-11.2 + 0.3 * u, 1.2, -5.4, P); W(-7.9, 1.1, -7.8, T); break; }
+        case 9: { const u = k(18.0, 20.4); W(-8.4, 1.5, -5.5 + 0.3 * u, P); W(-8.4, 1.42, -8.6, T); X.roll = -0.02; break; }
+        case 10: { const u = k(20.4, 22.6), f = k(21.0, 21.4) * (1 - k(21.6, 21.85)); W(-5.3 + 0.2 * u, 1.75, -10.4, P); W(lerp(-8.3, -6.0, f), lerp(1.15, 0.6, f), lerp(-7.85, -4.8, f), T); break; }
         case 11: { const a = Math.PI / 2 + 3.0 * k(23.3, 23.9) + 0.25 * k(23.9, 24.4); W(-8.75 + 3.0 * Math.cos(a), 1.6 + 0.3 * Math.sin(t * 0.5), -10.15 + 3.0 * Math.sin(a), P); W(-8.75, 1.8, -10.15, T); break; }
         case 12: { const u = k(24.4, 26.0), lb = k(25.55, 25.85); if (t > 25.05 && t < 25.5) { W(-6.4, 0.7, -12.0, P); W(-8.4, 1.0, -10.0, T); X.roll = 0.04; break; } W(-10.6, 1.5, -11.8 + 0.2 * u, P); W(lerp(KX, BX, lb), 2.0 + 3.4 * k(24.45, 25.3) - 0.4 * lb, lerp(KZ, -14.5, lb), T); X.roll = 0.03; break; }
         case 13: { const z = EM.z, yh = EM.hip; if (t > 27.98 && t < 28.42) { W(-0.8, 4.6, -10.9, P); W(BX, 5.3, -7.6, T); X.roll = 0.06; break; } W(3.4, 3.3 + 0.5 * k(27.45, 28.15), Math.max(-14.0, Math.min(-8.2, z + 0.4)), P); W(BX, Math.max(3.2, yh + 0.3), Math.max(-14.5, Math.min(-8.0, z)), T); break; }
@@ -6669,7 +6677,8 @@ const CUTM = (() => {
     },
     restore(X) { spec.stop(X); FXK.eyes(models[X.hi], 0xff6a1a, true); PERK.start('emerson', X.hi); },
     stop(X) { for (const o of spec.objects()) if (o) o.visible = false; for (const p of [F.spl, F.mist, F.fire, F.bub, F.drop]) if (p) p.clear(); bend = 0;
-      const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = true; M.root.visible = true; M.body.rotation.order = 'XYZ'; M.body.rotation.set(0, 0, 0); M.body.position.set(0, -0.015, 0); } },
+      const M = models[X.hi]; if (M) { if (M.racket) M.racket.visible = true; M.root.visible = true; M.body.rotation.order = 'XYZ'; M.body.rotation.set(0, 0, 0); M.body.position.set(0, -0.015, 0); M.armL.hand.scale.setScalar(1); M.armR.hand.scale.setScalar(1); }
+      if (F.fists) for (const f of F.fists) { if (f.parent) f.parent.remove(f); f.visible = false; } },
   };
   return mkCut(spec);
 })();
@@ -6767,10 +6776,9 @@ function netCutLive(rdt, now) {
 }
 // (v251) Emerson's Knockout in the match: every PERFECT pulls a stream of embers out of the other player and into him
 //  (his stamina up 4%, theirs down 6%); a MEGA PERFECT sets off OVERDRIVE - a callout, and 6 s of fire round him
-function emerFx(idx, k) {
-  PERK.steal(idx);
-  if (k === 2) { const h = sim.P[idx]; callout('OVERDRIVE', `${h ? h.prof.name : 'Emerson'} · 155 at everything · movement 130 · 6 s`, 'good', 1600); try { CUTSYN.boom(0.6); CUTSYN.whoomp(true); } catch (e) {} }
-  else if (idx === 0) toast('KNOCKOUT · +4% stamina · theirs −6%', 900);
+function emerFx(idx, k, amt) {
+  PERK.steal(idx, amt);
+  if (k === 2) { try { CUTSYN.boom(0.6); CUTSYN.whoomp(true); } catch (e) {} } // (v253: no text on the screen - the fire round him says it)
 }
 window.__nightCut = CUT; window.__cute = CUTE; window.__perk = PERK; window.__cutk = CUTK; window.__cutSkip = () => cutSkipPress(); // (for testing)
 window.__warden = TITAN; Object.defineProperty(window, '__models', { get: () => models }); // (for testing)
@@ -6778,14 +6786,14 @@ const H = {
   // (v233) Saayan's summon: the prompt, then Ansh's entrance
   summon(a) { warmEnd(); setSlotModel(2, 'ansh'); models[2].root.visible = true; summonFx.start(a, sim.S.t, sim.SUMMON_T); CUTA.start(a); },
   warden(h) { // (v242: Edwin's summon - v244: the Shadow Titan; v246: online the match can't stop for it - no cutscene)
-    if (cfg.net) { if (NET.live && !NET.dbl) { netCutPower(h.idx, 'edwin'); return; } powerFx(h.idx, 'edwin'); callout('SHADOW TITAN', `${h.prof.name} · 150 at everything · movement 110`, 'good', 2200); return; } // (v247: online its cutscene plays on both screens, at the next break)
+    if (cfg.net) { if (NET.live && !NET.dbl) { netCutPower(h.idx, 'edwin'); return; } powerFx(h.idx, 'edwin'); callout('SHADOW TITAN', `${h.prof.name} · 155 at everything · movement 110`, 'good', 2200); return; } // (v247: online its cutscene plays on both screens, at the next break)
     warmEnd(); CUTE.start(h); },
   // (v246) Sungye's, Jehan's, Victor's abilities: offline a cutscene; online a flash and the after-effects
   power(h, key, online) {
     if (!online && h.idx === 0 && CUTK[key] && !CUT.on) { warmEnd(); CUTK[key].start(h); return; }
     if (online && NET.live && !NET.dbl && CUTK[key]) { netCutPower(h.idx, key); return; } // (v247: online the cutscene plays on both screens, at the next break)
     powerFx(h.idx, key);
-    const ab = sim.ABILITY[key]; callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'emerson' ? 'every PERFECT steals 6% stamina · 140 above 70%' : key === 'sungye' ? 'reach+ · movement 120 · +5 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '120 at everything · every shot spins the reels'}`, 'good', 2200);
+    const ab = sim.ABILITY[key]; if (key !== 'emerson') callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'sungye' ? '110 · movement 120 · +6 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '140 at everything · every shot spins the reels'}`, 'good', 2200);
     try { AU.whoosh(0); } catch (e) {}
   },
   board: () => renderBoard(),
@@ -6795,7 +6803,7 @@ const H = {
     else hint(`Get to the ball with ${isTouch ? 'the stick' : '<kbd>WASD</kbd>'} · hold ${BTN} as it comes and let go when the cursor hits yellow (close to the ball, holding it sets you up)`);
   },
   strike(idx, info, bD) {
-    if (info && info.emer) emerFx(idx, info.emer); // (v251: Emerson's Knockout - the steal, and OVERDRIVE)
+    if (info && info.emer) emerFx(idx, info.emer, info.emk || 1); // (v251: Emerson's Knockout - the steal, and OVERDRIVE)
     goldBall(false); if (info && Array.isArray(info.reel)) { reelHud(info.reel, idx); if (info.reel[0] === 0 && info.reel[1] === 0 && info.reel[2] === 0) goldBall(true); } // (v246: Victor's reels; v247: the JACKPOT's golden ball)
     if (idx === 0 && NET.live && NET.role === 'guest') NET.cap = info; // (our own strike, made on this screen: sent to the host)
     // (v169) online host: the friend's strike comes into our game as soon as it arrives, but the ball we draw is a
@@ -14053,13 +14061,13 @@ const PLAYER_INFO = {
   she: { tag: 'Left-handed · two-handed backhand', sig: 'The biggest serve in the game (120): a lefty bomb off a compact motion, deep knee bend and a huge jump. An explosive forehand (110) and quick feet (85); the loopy two-hander (85) and the volleys are the weak spots.' },
   fri: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (115) from 1.96 m, then a flat, heavy forehand (105) off an extreme grip and a low, tucked takeback. A solid two-hander (95); the legs are the weak spot (75).' },
   med: { tag: 'Right-handed · two-handed backhand', sig: 'The flattest two-hander in the game (118), skimmed low over the net. A big, flat first serve (100) from 1.98 m; an odd-looking forehand (90) off a huge, high-elbow takeback. Returns from 4 m behind the baseline; long reach, but not quick about the court (90).' },
-  saayan: { tag: 'Right-handed · two-handed backhand', sig: '120 at everything. When he drops to 90% stamina, Ansh is summoned (a cutscene - H skips it) as his CPU partner - 75 at everything - for 2 v 1 the rest of the match.' },
+  saayan: { tag: 'Right-handed · two-handed backhand', sig: '120 at everything. When he drops to 90% stamina, Ansh is summoned (a cutscene - H skips it) as his CPU partner - 85 at everything - for 2 v 1 the rest of the match.' },
   ansh: { tag: 'Right-handed · two-handed backhand', sig: 'Rated 1 at everything. No special ability.' },
-  edwin: { tag: 'Right-handed · two-handed backhand', sig: 'A huge forehand (130) and a strong backhand (120); serve and volley 100, everything else 95. At 80% stamina he summons the Shadow Titan (a cutscene - H skips it): a giant of smoke and fire stands beside him, his eyes turn red, and he plays at 150 at everything (movement 110) for the rest of the match. Online it switches on without the cutscene.' },
-  sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): a little more reach, movement 120, and every other rating goes up 5 each time he hits the ball, up to 170.' },
-  jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.5% for every second the rally lasts.' },
-  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 120 at everything, shades on, and every shot spins three reels. 777 is MEGA PERFECT with a golden ball 35% quicker, cherries MEGA 20% quicker, bells ULTRA + full stamina, stars ULTRA + 5 PERFECT shots, diamonds ULTRA + 30 to everything for 8 shots. A pair is PERFECT or better and quicker; no match earns a lucky coin, and 3 coins make the next spin a JACKPOT.' },
-  emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 6% of the other player’s stamina and gives him 4%; above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
+  edwin: { tag: 'Right-handed · two-handed backhand', sig: 'A huge forehand (130) and a strong backhand (120); serve and volley 100, everything else 95. At 80% stamina he summons the Shadow Titan (a cutscene - H skips it): a giant of smoke and fire stands beside him, his eyes turn red, and he plays at 155 at everything (movement 110) for the rest of the match. Online it switches on without the cutscene.' },
+  sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
+  jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second the rally lasts.' },
+  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 140 at everything (movement 130), shades on, and every shot spins three reels - never worse than PERFECT. Every three of a kind is a MEGA PERFECT with its own extra: 777 a golden ball 50% quicker, cherries 30% quicker, bells full stamina, stars 8 shots ULTRA+, diamonds +40 to everything for 10 shots. A pair is ULTRA+ and quicker; no match earns a lucky coin, and 2 coins make the next spin a JACKPOT.' },
+  emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 6% of the other player’s stamina and gives him 4% (a GOOD half that, an EARLY or LATE a quarter); above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
   cus: { tag: 'Your player · right-handed · two-handed backhand', sig: 'Build your own: drag each rating anywhere from 0 to 250 (most tour players sit between 65 and 130). No special ability.' },
   kyr: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (110): a low, quick toss struck on the way up (release a touch earlier). Whippy forehand, great hands, slow feet.' },
 };
@@ -14581,8 +14589,13 @@ function resumeGame() {
   sim.S.phase = sim.S.prevPhase; $('pause').hidden = true; $('touch').hidden = !isTouch; lastT = performance.now();
   clearInput(); blurActive();
 }
+function clearAbilityFx() {
+  CUT.stop(); summonFx.reset(); TITAN.reset(); PERK.reset(); for (const i of [0, 1, 2, 3]) if (models[i]) { FXK.eyes(models[i], 0, false); FXK.shades(models[i], false); FXK.hairGlow(models[i], 0, 0); }
+  reelHud(null); goldBall(false); netCutReset(); cutVoteShow();
+}
 function toMenu() {
   if (RP.active) rpStop();
+  clearAbilityFx(); // (v253: and once more below, after the menu's own player model is set)
   NET.qGen++; if (NET.role || NET.live || cfg.net) netLeave();
   $('online').hidden = true; cfg.oppCus = null;
   if (epicMode && !$('end').hidden) { showEpics(); return; }
@@ -14590,6 +14603,9 @@ function toMenu() {
   tutStop();
   if (chalMode) { cfg.chal = 0; ['pause', 'end'].forEach(id => $(id).hidden = true); chalSel = chalWon ? chalOpen() : chalLevel; chalWon = false; showChal(); return; } // (v214) back to the level list
   epicMode = null; doublesMode = false; cfg.doubles = false; cfg.opp = null; setDoublesView(null); applyVenue('default'); applySurface(settings.surface); setOppModel('cpu'); setPlayerModel(settings.player);
+  // (v253) leave no ability behind: a custom player's cutscene, glowing eyes, shades, fire, the Titan, the reels and the
+  //  summoned partner all stopped here - in the menu they stuck to the showcase player (and to every player flipped to)
+  clearAbilityFx(); for (const i of [2, 3]) if (models[i] && models[i].root) models[i].root.visible = false;
   sim.S.phase = 'menu';
   cfg.practice = false; machine.group.visible = false; models[1].root.visible = true; if (models.ump) models.ump.root.visible = true; if (models.staffMesh) models.staffMesh.visible = true; ['pause', 'end'].forEach(id => $(id).hidden = true);
   cfg.chal = 0; $('chal').hidden = true;
@@ -14781,7 +14797,7 @@ function showEnd(w) {
 // The two games talk directly (WebRTC, through PeerJS; its free public server only introduces them). Each side keeps
 // one small "this is my current state" object and sends the whole of it every time, so a lost or late message is
 // simply replaced by the next one.
-const NET_V = 6, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
+const NET_V = 7, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
 const NET_SITE = 'https://night-session2.netlify.app/'; // (v250: the game's website moved to Netlify)
 // the connection, on the scoreboard: the round trip to your friend and whether it's direct or through the relay
 let netPingT = 0;

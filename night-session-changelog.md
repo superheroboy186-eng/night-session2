@@ -2,6 +2,41 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v253 — Big ability changes, a cleaner fight for Emerson, and the menu fixed after custom matches
+**Abilities:**
+- **Victor (Jackpot), much stronger:**
+  - 140 at everything, movement 130 (was 120/120).
+  - Every shot is never worse than PERFECT, and 7s come up 36% of the time.
+  - Every three of a kind is now a MEGA PERFECT with its own extra:
+    - 777: golden ball 50% quicker.
+    - Cherries: 30% quicker.
+    - Bells: full stamina and 15% quicker.
+    - Stars: his next 8 shots ULTRA or better.
+    - Diamonds: +40 to everything for 10 shots.
+  - A pair is ULTRA PERFECT or better and 12% quicker.
+  - 2 lucky coins (was 3) make the next spin a JACKPOT.
+- **Saayan:** summoned Ansh now plays at 85 at everything (was 75).
+- **Edwin:** the Shadow Titan now puts him at 155 at everything (was 150), movement 110.
+- **Jehan:** his domain now slows the opponent 1.2% a second (was 1.5%).
+- **Sungye (Breaking Point):** when it goes off he plays at 110 at everything, movement 120, with a little more reach. Every rating but movement goes up 6 each time he hits the ball (was 5), up to 182.
+- **Emerson (Knockout):**
+  - Every shot quality now steals stamina:
+    - PERFECT or better: steals 6% of the opponent's stamina and gives him 4%.
+    - GOOD: half that (3% / 2%).
+    - EARLY or LATE: half again (1.5% / 1%).
+  - The text that popped up on screen for each steal and for OVERDRIVE is gone. The ember stream and the fire round him still show it.
+
+**Emerson's fight, cleaned up:**
+- He fights with real fists now, not open hands with a finger out.
+- The first shark lunges jaws-first with its arms swept back, and his hands follow it down as he drains it.
+- The second shark's trident slips past him. He grabs the shaft, turns square and drives a kick into its chest, and it flies straight back into the pool. Then he tosses the trident away and it turns over in the air and sticks in the tiles.
+- The camera now films each exchange from the side, wide enough to see both fighters and where they land.
+
+**The menu after playing a custom character:**
+- Abilities no longer carry over into the menu. Before, glowing eyes, Victor's shades, fire and embers, the Titan, the reels and a half-played cutscene could stay stuck on the menu's player, and on every player you flipped to.
+
+Online matches need v253 on both screens (the online version number went up).
+
 ## v252 — Emerson's cutscene rebuilt: prettier friends, real enemies, a story that makes sense
 **His friends at the pool** now actually look like girls:
 - Softer faces with a little makeup: winged eyeliner, a wash of colour on the lids, blush and tinted lips.
