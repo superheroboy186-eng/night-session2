@@ -1808,7 +1808,7 @@ function createSim(H, cfg) {
     sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
     jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second of the rally.' },
     victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 130 at everything, and every shot spins three reels - and is never worse than GOOD. Every three of a kind is a MEGA PERFECT: 777 with a golden ball 50% quicker, cherries 30% quicker, bells with full stamina, stars with his next 8 shots ULTRA or better, diamonds with +40 to everything for 10 shots. The WILD joins any line; three WILDs: a WILD JACKPOT (golden ball 60% quicker, full stamina, and the next spin is a JACKPOT too). 7 + star + diamond: HIGH ROLLER (MEGA, and 10% of their stamina gone). Three in a row: STRAIGHT (ULTRA, and his next shot MEGA). Two 7s: DOUBLE DOWN (MEGA, 20% quicker). Any other pair: ULTRA or better, 12% quicker. No match: a lucky coin - the 2nd makes the next spin a JACKPOT.' },
-    emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 8% of the other player’s stamina and gives him 4.5%; a GOOD steals 4% and gives him 2.25%; an EARLY or LATE steals 2% and gives him 1.125%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
+    emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 8% of the other player’s stamina and gives him 5%; a GOOD steals 4% and gives him 2.5%; an EARLY or LATE steals 2% and gives him 1.5%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
     saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 85 at everything - for the rest of the match: 2 v 1.' },
     med: { name: 'Deep wall', desc: 'From 2 m or more behind the baseline his forehand and backhand both play at 118, and his returns of serve are never worse than GOOD.' },
   };
@@ -2407,10 +2407,10 @@ function createSim(H, cfg) {
     if (h.prof.key === 'edwin' && isMe(h) && h.stamina <= 0.8 && !h.warden && (h.idx === 0 && !S.warden && wardenOk() || cfg.net && powerOk())) warden(h); // (v246: online too - no cutscene there)
     if (POWER[h.prof.key] && isMe(h) && !h.powered && h.stamina <= 0.8 && powerOk() && (cfg.net || h.idx === 0)) power(h);
     if (h.powered && h.prof.key === 'sungye') { h.pwN = (h.pwN || 0) + 1; } // (v246: Breaking Point - each hit, +5 to everything but movement)
-    // (v251) Emerson's Knockout: every PERFECT (or better) steals 8% of the other side's stamina and gives him 4.5% (v260; was 6/4) - a GOOD half that, an EARLY/LATE a quarter; a MEGA PERFECT sets off 6 s of OVERDRIVE
+    // (v251) Emerson's Knockout: every PERFECT (or better) steals 8% of the other side's stamina and gives him 5% (v261; was 6/4) - a GOOD steals 4% and gives 2.5%, an EARLY/LATE steals 2% and gives 1.5%; a MEGA PERFECT sets off 6 s of OVERDRIVE
     //  (v253) a GOOD does half that (3% / 2%), an EARLY or LATE half again (1.5% / 1%)
     const emK = info.perfect ? 1 : info.q === 'good' ? 0.5 : info.q === 'ok' ? 0.25 : 0;
-    if (h.powered && h.prof.key === 'emerson' && isMe(h) && emK) { for (const o of P) if (o.team !== h.team) o.stamina = Math.max(0, o.stamina - 0.08 * emK); h.stamina = Math.min(1, h.stamina + 0.045 * emK); info.emer = 1; info.emk = emK;
+    if (h.powered && h.prof.key === 'emerson' && isMe(h) && emK) { for (const o of P) if (o.team !== h.team) o.stamina = Math.max(0, o.stamina - 0.08 * emK); h.stamina = Math.min(1, h.stamina + (emK === 1 ? 0.05 : emK === 0.5 ? 0.025 : 0.015)); info.emer = 1; info.emk = emK;
       if (info.q === 'mega') { h.emOD = S.t + 6; info.emer = 2; } }
     if (info.serve) S.rally.t0 = S.t; // (v246: when the rally started - Jehan's domain counts from here) // (v242: the Warden - a cutscene plays) // (v234: on its own - the cutscene plays)
     const r = S.rally, ret = !info.serve && r.isServe && r.lastHitter >= 0 && r.lastHitter !== h.team; // (v224: a return of serve)
@@ -14304,7 +14304,7 @@ const PLAYER_INFO = {
   sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
   jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second the rally lasts.' },
   victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 130 at everything, shades on, and every shot spins three reels and is never worse than GOOD. Three of a kind is a MEGA PERFECT with its own extra (777 a golden ball, cherries pace, bells full stamina, stars 8 ULTRA shots, diamonds +40 for 10 shots). The WILD joins any line - three of them is a WILD JACKPOT. HIGH ROLLER (7, star, diamond) drains their stamina, a STRAIGHT makes his next shot MEGA, DOUBLE DOWN (two 7s) is MEGA, any other pair ULTRA. No match earns a lucky coin; 2 coins make the next spin a JACKPOT.' },
-  emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 8% of the other player’s stamina and gives him 4.5% (a GOOD half that, an EARLY or LATE a quarter); above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
+  emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 8% of the other player’s stamina and gives him 5% (a GOOD steals 4% and gives 2.5%, an EARLY or LATE steals 2% and gives 1.5%); above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
   cus: { tag: 'Your player · right-handed · two-handed backhand', sig: 'Build your own: drag each rating anywhere from 0 to 250 (most tour players sit between 65 and 130). No special ability.' },
   kyr: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (110): a low, quick toss struck on the way up (release a touch earlier). Whippy forehand, great hands, slow feet.' },
 };
@@ -15034,7 +15034,7 @@ function showEnd(w) {
 // The two games talk directly (WebRTC, through PeerJS; its free public server only introduces them). Each side keeps
 // one small "this is my current state" object and sends the whole of it every time, so a lost or late message is
 // simply replaced by the next one.
-const NET_V = 12, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
+const NET_V = 13, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
 const NET_SITE = 'https://night-session2.netlify.app/'; // (v250: the game's website moved to Netlify)
 // the connection, on the scoreboard: the round trip to your friend and whether it's direct or through the relay
 let netPingT = 0;
