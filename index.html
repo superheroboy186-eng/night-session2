@@ -346,6 +346,8 @@ h2{font-family:var(--display);font-weight:800;font-size:clamp(40px,9vw,64px);lin
 .opt .ballPct,.pball .ballPct{color:var(--optic);font-weight:700;margin-left:4px}
 .pball{display:grid;gap:2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);max-width:360px}
 .seg button.insane{color:#ff8a7e}.seg button.insane.on{background:var(--alert);border-color:var(--alert);color:#fff}
+.seg button.beyond{color:#d79bff}.seg button.beyond.on{background:#8d3bf0;border-color:#8d3bf0;color:#fff;box-shadow:0 0 14px rgba(160,80,255,.45)}
+.seg button.max{color:#ffcf5a}.seg button.max.on{background:linear-gradient(100deg,#ff2d3d,#ff8a1f 55%,#ffd23a);border-color:#ffb02e;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 0 18px rgba(255,120,40,.55)}
 .next{border-color:var(--optic);color:var(--optic)}
 .lede{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
 .epiclist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -735,6 +737,9 @@ kbd.wide{min-width:52px}
 .selbot{background:linear-gradient(0deg,rgba(6,10,19,.85),rgba(6,10,19,.55));border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .setup .seg button,.mode{transition:background .15s,border-color .15s,color .15s}
 .setup .seg button:hover{border-color:rgba(238,242,234,.45)}
+/* (v262) six difficulty levels: every difficulty picker is two rows of three */
+.seg[data-k="diff"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg[data-k="diff"] button,#doubles .seg[data-k="diff"] button{min-width:0;white-space:normal;line-height:1.08;min-height:38px}
 .roster button{transition:background .12s,border-color .12s}
 @media (max-width:860px),(orientation:portrait){
   .selbot{background:none;border:0;border-radius:0;padding:10px 0 0}
@@ -1002,7 +1007,7 @@ kbd.wide{min-width:52px}
     </aside>
     <footer class="selbot">
       <div class="setup" aria-label="Match setup">
-        <div class="opt"><span>Opponent</span><div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3" class="insane">Insane</button></div></div>
+        <div class="opt"><span>Opponent</span><div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3" class="insane">Insane</button><button data-v="4" class="beyond">Beyond Insane</button><button data-v="5" class="max">Max</button></div></div>
         <div class="opt"><span>Length</span><div class="seg" data-k="len"><button data-v="0">Quick</button><button data-v="1">One set</button><button data-v="2">Best of 3</button></div></div>
         <div class="opt"><span>Court</span><div class="seg" data-k="surface"><button data-v="0">Hard</button><button data-v="1">Indoor</button><button data-v="2">Clay</button><button data-v="3">Grass</button></div></div>
       </div>
@@ -1059,7 +1064,7 @@ kbd.wide{min-width:52px}
     <div class="epiclist" id="epicList"></div>
     <div class="row2">
       <div class="opt"><span>Opponent difficulty</span>
-        <div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3" class="insane">Insane</button></div>
+        <div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3" class="insane">Insane</button><button data-v="4" class="beyond">Beyond Insane</button><button data-v="5" class="max">Max</button></div>
       </div>
       <div class="opt"><span>Match length</span>
         <div class="seg" data-k="epicLen"><button data-v="0">Original</button><button data-v="1">Quick · one set</button></div>
@@ -1088,7 +1093,7 @@ kbd.wide{min-width:52px}
       </div>
     </div>
     <div class="row2">
-      <div class="opt"><span>CPU difficulty</span><div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3" class="insane">Insane</button></div></div>
+      <div class="opt"><span>CPU difficulty</span><div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3" class="insane">Insane</button><button data-v="4" class="beyond">Beyond Insane</button><button data-v="5" class="max">Max</button></div></div>
       <div class="opt"><span>Match length</span><div class="seg" data-k="len"><button data-v="0">Quick</button><button data-v="1">One set</button><button data-v="2">Best of 3</button></div></div>
       <div class="opt"><span>Court</span><div class="seg" data-k="surface"><button data-v="0">Hard</button><button data-v="1">Indoor</button><button data-v="2">Clay</button><button data-v="3">Grass</button></div></div>
     </div>
@@ -1199,7 +1204,14 @@ function createSim(H, cfg) {
     // Insane: quicker to the ball and quicker to react, much tighter timing (far more perfect and ultra strikes), half
     // Hard's unforced errors, barely rattled by pace, bigger serves and groundstrokes, and it finds the pass and the lob
     { name: 'Insane', speed: 7.0, react: 0.07, tStd: 0.027, errP: 0.014, heat: 140, attack: 0.76, pow: 0.95, sPow: 0.92, sStd: 0.034, judge: 0.99, net: 0.55, drop: 0.14, aim: 1.0, pass: 0.93, lob: 0.31 },
+    // (v262) Beyond Insane: the top challenge level's CPU - quicker again, tighter timing, half Insane's errors, handles
+    //  more pace, more attacking, better passes and lobs
+    { name: 'Beyond Insane', speed: 7.4, react: 0.05, tStd: 0.021, errP: 0.007, heat: 190, attack: 0.84, pow: 0.98, sPow: 0.97, sStd: 0.027, judge: 0.995, net: 0.58, drop: 0.15, aim: 1.0, pass: 0.96, lob: 0.33 },
+    // (v262) Max: as good as the CPU gets - fastest to the ball and to react, the tightest timing, almost no unforced
+    //  errors, full power, reads every ball
+    { name: 'Max', speed: 7.9, react: 0.035, tStd: 0.015, errP: 0.003, heat: 250, attack: 0.9, pow: 1.0, sPow: 1.0, sStd: 0.021, judge: 1.0, net: 0.6, drop: 0.16, aim: 1.0, pass: 0.98, lob: 0.35 },
   ];
+  const D_INSANE = 3; // (v262: Insane is no longer the last level)
   // everyone moves 10% quicker than the original tuning (players and CPU alike)
   const MOVE_K = 1.1;
   for (const d of DIFFS) d.speed *= MOVE_K;
@@ -1230,7 +1242,7 @@ function createSim(H, cfg) {
     L = Math.max(1, Math.min(CHAL_N, Math.round(L)));
     if (chalCache[L]) return chalCache[L];
     let x = 0; for (let i = 1; i < CHAL_AT.length; i++) { const [l0, x0] = CHAL_AT[i - 1], [l1, x1] = CHAL_AT[i]; if (L <= l1) { x = x0 + (x1 - x0) * (L - l0) / (l1 - l0); break; } }
-    const A = [...DIFFS, CHAL_TOP], i0 = Math.min(3, Math.floor(x)), f = x - i0, a = A[i0], b = A[i0 + 1], d = { name: 'Level ' + L, chalX: x };
+    const A = [...DIFFS.slice(0, 4), CHAL_TOP], i0 = Math.min(3, Math.floor(x)), f = x - i0, a = A[i0], b = A[i0 + 1], d = { name: 'Level ' + L, chalX: x };
     for (const k in a) if (typeof a[k] === 'number') d[k] = a[k] + (b[k] - a[k]) * f;
     return (chalCache[L] = d);
   }
@@ -1241,11 +1253,11 @@ function createSim(H, cfg) {
   }
   let aiCache = null;
   function AID(h) {
-    if (h && h.summoned) return DIFFS[DIFFS.length - 1]; // (v236: the top CPU level, to go with 120s) (v235: Hard - he reads and positions like the Hard CPU) (v234) Ansh moves and reads the ball like the Medium CPU (v233: Easy - he hardly got to anything); his shots still use his own ratings (1 at everything)
+    if (h && h.summoned) return DIFFS[D_INSANE]; // (v262: Insane, as before - not the new levels) // (v236: the top CPU level, to go with 120s) (v235: Hard - he reads and positions like the Hard CPU) (v234) Ansh moves and reads the ball like the Medium CPU (v233: Easy - he hardly got to anything); his shots still use his own ratings (1 at everything)
     if (cfg.chal && h && h.team === 1) return chalDiff(cfg.chal);
     // doubles: your partner plays a level above the CPU difficulty (up to Hard), so they pull their weight
     // (at Insane your partner is Insane too; Hard and below are unchanged)
-    if (h && h.ai && h.team === 0) return DIFFS[cfg.diff === 3 ? 3 : Math.min(2, (cfg.diff || 0) + 1)];
+    if (h && h.ai && h.team === 0) return DIFFS[cfg.diff >= 3 ? cfg.diff : Math.min(2, (cfg.diff || 0) + 1)]; // (v262: Beyond Insane / Max partners too)
     const base = DIFFS[cfg.diff] || DIFFS[1];
     if (!cfg.opp || !PERSONA[cfg.opp]) return base;
     if (aiCache && aiCache.k === cfg.diff + cfg.opp) return aiCache.d;
@@ -1917,12 +1929,12 @@ function createSim(H, cfg) {
     } else if (drill === 'net') {
       // passing-height balls at the volleyer: aimed to land behind them, so they meet it in the air
       // (solved as the arc through the volley point itself: shift the frame down so "landing" = volley height)
-      const Hv = rand(0.75, 1.35), sh = Hv - R; sp = [17, 20, 23, 26][d] + rand(-1, 1); g = G + 2.2; mag = (g - G) / Math.pow(0.85 * sp, 2);
+      const Hv = rand(0.75, 1.35), sh = Hv - R; sp = [17, 20, 23, 26, 28, 30][d] + rand(-1, 1); g = G + 2.2; mag = (g - G) / Math.pow(0.85 * sp, 2);
       const v = solve({ x: MACHINE.x, y: MACHINE.y - sh, z: MACHINE.z }, hx, zc, sp, g, 0, rand(0.15, 0.4) - sh, mag);
       return feedGo(v, g, 0.72, 0.69, 20, mag);
     } else {
       // rally drives with topspin: bounce in the back half of the court and come up to you at the baseline
-      tz = rand(7.4, 10.2); sp = [15.5, 19.5, 23.5, 27][d] + rand(-1.5, 1.5); g = G + 3.6; mag = (g - G) / Math.pow(0.85 * sp, 2); margin = rand(0.45, 0.9);
+      tz = rand(7.4, 10.2); sp = [15.5, 19.5, 23.5, 27, 29, 31][d] + rand(-1.5, 1.5); g = G + 3.6; mag = (g - G) / Math.pow(0.85 * sp, 2); margin = rand(0.45, 0.9);
     }
     // straight line from the machine through where you'll be: the landing spot on that line
     const f = clamp((tz - MACHINE.z) / Math.max(1, zc - MACHINE.z), 0.2, 1.2), tx = clamp(MACHINE.x + (hx - MACHINE.x) * f, -3.9, 3.9);
@@ -2174,7 +2186,7 @@ function createSim(H, cfg) {
     // rarely). (The CPU's perfect shots are left as they were, so the difficulty levels don't change.)
     // (at Insane the CPU's perfect strikes are kept in a little over half the time - its aim hugs the lines, so
     // unprotected, perfect pace and angle mostly bought it errors)
-    const Q = QUAL[q], sure = q === 'ultra' || q === 'mega' || (q === 'perfect' && h.powered && (h.prof.key === 'jehan' || h.prof.key === 'victor')) || (q === 'perfect' && (isMe(h) ? Math.random() < 0.8 : cfg.diff === 3 && Math.random() < 0.55));
+    const Q = QUAL[q], sure = q === 'ultra' || q === 'mega' || (q === 'perfect' && h.powered && (h.prof.key === 'jehan' || h.prof.key === 'victor')) || (q === 'perfect' && (isMe(h) ? Math.random() < 0.8 : cfg.diff >= 3 && Math.random() < [0, 0, 0, 0.55, 0.68, 0.8][cfg.diff]));
     // slice and drop shots are rated on their own (touch and feel), from either wing; volleys and overheads on the net rating
     // (Shelton: his overheads are struck with a 95 volley rating, whatever his volley rating says)
     const sKind = type === 'drop' ? 'drop' : (volley || type === 'smash' || halfV) ? 'net' : type === 'slice' ? 'slice' : side > 0 ? 'fh' : 'bh';
@@ -2504,7 +2516,7 @@ function createSim(H, cfg) {
       // (a better CPU sometimes moves in and takes the deep lob out of the air instead - decided once per ball)
       if (h.ai && Math.abs(h.pos.z) > 6.2) {
         const land = pts.find(q => q.n > 0);
-        if (h.lobKey !== S.rally.shots) { h.lobKey = S.rally.shots; h.lobAtk = h.summoned || Math.random() < [0.12, 0.25, 0.5, 0.6][cfg.diff]; }
+        if (h.lobKey !== S.rally.shots) { h.lobKey = S.rally.shots; h.lobAtk = h.summoned || Math.random() < [0.12, 0.25, 0.5, 0.6, 0.65, 0.7][cfg.diff]; }
         if (land && Math.abs(land.z) > 8.6 && !h.lobAtk) return null;
       }
       const tx = s.x - h.right * h.hand * 0.35, tz = s.z - h.fwd * CF;
@@ -3547,11 +3559,11 @@ function createSim(H, cfg) {
     for (let i = 1; i < P.length; i++) P[i].ai = !remote(P[i]);
     S.hold = null; S.input2.x = S.input2.z = S.aim2.x = S.aim2.z = 0; S.inN = {}; S.aimN = {}; S.remMoves = {}; S.netHoldN = {}; S.lsN = {};
     // the CPU's own ratings scale with difficulty
-    { const r = [80, 89, 100, 110][cfg.diff] || 88; P[1].prof = Object.assign({}, PROFILES.cpu, { serve: r, fh: r, bh: r, net: r - 2, speed: 88, slice: r, drop: r - 2 }); }
+    { const r = [80, 89, 100, 110, 120, 132][cfg.diff] || 88; P[1].prof = Object.assign({}, PROFILES.cpu, { serve: r, fh: r, bh: r, net: r - 2, speed: 88, slice: r, drop: r - 2 }); }
     // (v214) a challenge: the level's ratings, and the CPU serves the one point
     if (cfg.chal) { P[1].prof = Object.assign({}, PROFILES.cpu, chalStats(cfg.chal)); S.score.gameServer = 1; }
     // an epic: the CPU IS the real opponent (their ratings, hand and style); the difficulty still sets how sharp it plays
-    if (cfg.opp && PROFILES[cfg.opp]) { const o = PROFILES[cfg.opp], t = [-12, -5, 0, 8][cfg.diff] || 0; P[1].prof = Object.assign({}, o); for (const k of ['serve', 'fh', 'bh', 'net', 'slice', 'drop']) P[1].prof[k] = o[k] + t; }
+    if (cfg.opp && PROFILES[cfg.opp]) { const o = PROFILES[cfg.opp], t = [-12, -5, 0, 8, 14, 20][cfg.diff] || 0; P[1].prof = Object.assign({}, o); for (const k of ['serve', 'fh', 'bh', 'net', 'slice', 'drop']) P[1].prof[k] = o[k] + t; }
     // online: the friend's own custom ratings, if they built a custom player
     if (cfg.net && cfg.oppCus) for (const k of ['serve', 'fh', 'bh', 'net', 'speed', 'slice', 'drop']) { const v = +cfg.oppCus[k]; if (isFinite(v)) P[1].prof[k] = clamp(Math.round(v), 0, 250); }
     aiCache = null;
@@ -3560,7 +3572,7 @@ function createSim(H, cfg) {
     if (P.length === 4) {
       // doubles: your partner and the two opponents are real players (named on the menu); the difficulty sets how
       // sharp they play, as in an epic
-      const t = [-12, -5, 0, 8][cfg.diff] || 0, as = (a, key) => { const o = PROFILES[key] || PROFILES.cpu; a.prof = Object.assign({}, o); for (const k of ['serve', 'fh', 'bh', 'net', 'slice', 'drop']) a.prof[k] = o[k] + t; a.hand = a.prof.hand || 1; };
+      const t = [-12, -5, 0, 8, 14, 20][cfg.diff] || 0, as = (a, key) => { const o = PROFILES[key] || PROFILES.cpu; a.prof = Object.assign({}, o); for (const k of ['serve', 'fh', 'bh', 'net', 'slice', 'drop']) a.prof[k] = o[k] + t; a.hand = a.prof.hand || 1; };
       if (cfg.net && Array.isArray(cfg.lineup)) {
         // (v190, online doubles) each person plays their own player (their own custom ratings, if they built one);
         // the CPU players as in doubles
@@ -3685,7 +3697,7 @@ if (settings.labV !== 2) { settings.lab = {}; settings.labV = 2; } // (the defau
 settings.lab = Object.assign({}, settings.lab || {});
 for (const [k, , lo, hi, , d] of LAB) { const v = +settings.lab[k]; settings.lab[k] = isFinite(v) && settings.lab[k] !== null && settings.lab[k] !== '' ? Math.max(lo, Math.min(hi, v)) : d; } // hit sound: 1-4 takes A-D on the real recording (A default), 0 classic
 delete settings.pfx; settings.slowmo = 0; // mega-perfect slow-mo is off whenever the game loads (it can be switched on in the menu for that session)
-settings.diff = Math.max(0, Math.min(3, +settings.diff || 0)); settings.len = Math.max(0, Math.min(2, +settings.len || 0)); settings.epicLen = settings.epicLen === 1 ? 1 : 0;
+settings.diff = Math.max(0, Math.min(5, +settings.diff || 0)); settings.len = Math.max(0, Math.min(2, +settings.len || 0)); settings.epicLen = settings.epicLen === 1 ? 1 : 0;
 // doubles line-up: your partner and the two CPU players (real players only, all different)
 { const ok = k => ['fed', 'rafa', 'nole', 'sin', 'alc', 'kyr', 'waw', 'dpo', 'zve', 'pete', 'mur', 'fri', 'she', 'med'].includes(k); if (!ok(settings.dPartner)) settings.dPartner = 'nole'; if (!ok(settings.dOpp1)) settings.dOpp1 = 'sin'; if (!ok(settings.dOpp2)) settings.dOpp2 = 'alc'; }
 // graphics: 1 = full, 0 = low (drops the stadium; for Chromebooks and older laptops), 2 = ultra low (everything low
@@ -14406,7 +14418,7 @@ function renderEpics() {
   host.innerHTML = EPICS.map((e, i) => {
     const P = sim.PROFILES, x = epicFor(e), won = epicStore[epicKey(x)];
     return `<div class="epic${i === epicSel ? ' picked' : ''}" data-i="${i}" role="button" tabindex="0" aria-label="${e.title}">
-      <div class="court"><canvas></canvas><span class="badge">${e.year}</span>${won !== undefined ? `<span class="done">${x.alt ? 'Won' : 'Rewritten'} · ${['Easy', 'Medium', 'Hard', 'Insane'][won]}</span>` : ''}</div>
+      <div class="court"><canvas></canvas><span class="badge">${e.year}</span>${won !== undefined ? `<span class="done">${x.alt ? 'Won' : 'Rewritten'} · ${['Easy', 'Medium', 'Hard', 'Insane', 'Beyond Insane', 'Max'][won]}</span>` : ''}</div>
       <div class="body"><h3>${e.title}</h3><div class="meta">${e.meta}</div>
         ${e.swap ? `<div class="side" role="group" aria-label="Play as"><span>Play as</span>${[e.you, e.opp].map((k, j) => `<button type="button" data-side="${i}:${j}" class="${(epicSide[e.id] === 1 ? 1 : 0) === j ? 'on' : ''}" aria-pressed="${(epicSide[e.id] === 1 ? 1 : 0) === j}">${P[k].name}</button>`).join('')}</div>` : ''}
         <div class="vs">You · ${P[x.you].name} <i>VS</i> CPU · ${P[x.opp].name}</div>
@@ -14938,7 +14950,7 @@ function showEnd(w) {
   $('finalSets').textContent = sc.history.map(h => `${h[0]}–${h[1]}`).join('   ');
   // (v224) the user's sheet, in the user's order: each row [label, shown for you, shown for them, value compared for
   //  you, for them, which way is better]; the leader of each row is in bold, and the name of whoever leads more rows
-  const vsCpu = !cfg.net && !cfg.chal && !cfg.practice, [R0, R1] = perfRatings(st, w, vsCpu ? ([3.0, 5.0, 6.5, 8.0][cfg.diff] ?? 6.5) : null); // (v232)
+  const vsCpu = !cfg.net && !cfg.chal && !cfg.practice, [R0, R1] = perfRatings(st, w, vsCpu ? ([3.0, 5.0, 6.5, 8.0, 8.7, 9.3][cfg.diff] ?? 6.5) : null); // (v232)
   const qa = [0, 1].map(i => ({ s: qualAvg(st[i], 's'), r: qualAvg(st[i], 'r'), a: qualAvg(st[i], 'q') }));
   const fsP = i => (+st[i].fsA || 0) ? Math.round(100 * (+st[i].fsIn || 0) / st[i].fsA) : null;
   const ppP = i => (+st[i].shots || 0) ? Math.round(100 * ((+st[i].p1 || 0) + (+st[i].ultra || 0) + (+st[i].mega || 0)) / st[i].shots) : null;

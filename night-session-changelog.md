@@ -2,6 +2,14 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v262 — Two new CPU levels: Beyond Insane and Max
+- **Beyond Insane**: quicker to the ball and to react than Insane, tighter timing, half Insane's unforced errors, handles more pace, attacks more, finds better passes and lobs. Its ratings are 120 (Insane 110), and it keeps more of its perfect strikes in.
+- **Max**: the best the CPU gets. Fastest to the ball, the quickest reactions, the tightest timing, almost no unforced errors, full power, and it reads every ball. Ratings 132.
+- Tested CPU vs CPU (best-of-3 sets): Beyond Insane beat Insane 9 matches to 3, Max beat Beyond Insane 11–1, and Max beat Insane 12–0. Each step is about as big as Hard to Insane.
+- In Epics and Doubles the new levels raise the real players' ratings further (+14 and +20). Your Doubles partner plays at your chosen level from Insane up. The ball machine has two faster paces.
+- Both are in every difficulty picker (Play, Epics, Doubles), now laid out as two rows of three. Beyond Insane is purple, Max is gold.
+- Unchanged: Ansh (Saayan's summon) still plays like Insane, and the 25 challenge levels are the same.
+
 ## v261 — Emerson: more stamina back
 - **PERFECT** (or better): steals **8%**, now gives Emerson **5%** (v260: 4.5%).
 - **GOOD**: steals **4%**, gives **2.5%** (v260: 2.25%).
