@@ -2,6 +2,12 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v259 — Emerson buff: bigger stamina steals
+- **PERFECT** (or better): steals **7%** of the opponent's stamina (was 6%) and gives Emerson **4.5%** (was 4%).
+- **GOOD** (half of a perfect): steals **3.5%** (was 3%), gives **2.25%** (was 2%).
+- **EARLY / LATE** (half of a good): steals **1.75%** (was 1.5%), gives **1.125%** (was 1%).
+- Ability descriptions updated to match. Online version bumped (NET_V 11), so everyone in an online match needs v259.
+
 ## v258 — Emerson's cutscene: the girls roast him, a better fight, redesigned ABGs
 - **The roast (new, right after he slips and belly-flops in):**
   - The three girls sprint to the edge, crying with laughter. ABG 1: "NOOO! He SLIPPED!"
