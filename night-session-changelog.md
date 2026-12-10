@@ -2,6 +2,24 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v256 — Victor: new combos, a WILD, never worse than GOOD; a smaller reel display
+**Victor's Jackpot** (still 130 at everything after the cutscene):
+- Every shot is now **never worse than GOOD** (it was never worse than PERFECT).
+- **The WILD 🃏:** a new sixth symbol (8% a reel). It joins whichever symbol makes the best line. Three WILDs is a **WILD JACKPOT**: MEGA PERFECT, a golden ball 60% quicker, full stamina, and the next spin is a JACKPOT too.
+- **New combos:**
+  - **HIGH ROLLER** (7, star and diamond, any order): MEGA PERFECT, and the opponent loses 10% stamina.
+  - **STRAIGHT** (three in a row: 7-cherries-bell, cherries-bell-star or bell-star-diamond): ULTRA PERFECT, and his next shot is a MEGA PERFECT.
+  - **DOUBLE DOWN** (two 7s): MEGA PERFECT, 20% quicker.
+- The rest is unchanged:
+  - Every three of a kind is a MEGA PERFECT with its extra.
+  - Any other pair is ULTRA or better, 12% quicker.
+  - No match earns a lucky coin, and 2 coins make the next spin a JACKPOT.
+- The 7 now comes up 32% of the time (36% before the WILD).
+
+**The reel display:** it's smaller and sits just under the scoreboard in the top-left corner, out of the middle of the screen.
+
+Online matches need v256 on both screens.
+
 ## v255 — Victor at 130
 - After his Jackpot cutscene Victor now plays at **130 at everything**, movement included (v254: 120). The rest of his Jackpot is unchanged.
 - Online matches need v255 on both screens.

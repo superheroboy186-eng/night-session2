@@ -234,8 +234,8 @@ body.touch #tut p{font-size:13px;line-height:1.4}
 .cut.gold .cline{border-top-color:rgba(255,210,80,.75)}
 .cut.gold .cvig{background:radial-gradient(ellipse at 50% 50%,rgba(30,18,0,0) 30%,rgba(30,16,0,.5) 72%,rgba(8,4,0,.92))}
 .cut.gold .csub.lyric{color:#fff3d0;text-shadow:0 0 10px rgba(255,200,60,.95),0 0 28px rgba(255,160,20,.6)}
-.reelhud{position:absolute;left:50%;top:15vh;transform:translateX(-50%) scale(.9);display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(60,8,30,.88),rgba(28,4,14,.9));border:2px solid #d9a520;box-shadow:0 0 18px rgba(255,190,40,.35);opacity:0;transition:opacity .2s,transform .25s;pointer-events:none;z-index:30}
-.reelhud.on{opacity:1;transform:translateX(-50%) scale(1)}
+.reelhud{position:absolute;left:12px;top:86px;transform-origin:0 0;transform:scale(.56);display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(60,8,30,.88),rgba(28,4,14,.9));border:2px solid #d9a520;box-shadow:0 0 18px rgba(255,190,40,.35);opacity:0;transition:opacity .2s,transform .25s;pointer-events:none;z-index:30}
+.reelhud.on{opacity:1;transform:scale(.64)}
 .reelhud i{display:flex;align-items:center;justify-content:center;width:34px;height:40px;border-radius:6px;background:linear-gradient(180deg,#d8d2c0,#fbf6e8 30%,#fbf6e8 70%,#d8d2c0);font-style:normal;font-size:24px;font-weight:900;color:#e0141c;font-family:Impact,'Arial Black',sans-serif;overflow:hidden}
 .reelhud i.spin{animation:rspin .09s linear infinite}
 @keyframes rspin{0%{transform:translateY(-6px);filter:blur(1px)}100%{transform:translateY(6px);filter:blur(1px)}}
@@ -1376,36 +1376,46 @@ function createSim(H, cfg) {
   }
   // Jehan's domain: the other side's legs get heavier the longer the rally goes (v253: 1.2% a second, was 1.5; never below 30%)
   const domSlow = a => { if (!S.domain || a.team === S.domain.team) return 1; if (S.phase !== 'rally') { S.rally.t0 = undefined; return 1; } if (S.rally.t0 === undefined) S.rally.t0 = S.t; return Math.max(0.3, 1 - 0.012 * Math.max(0, S.t - S.rally.t0)); };
-  // Victor's reels: three of five symbols (0 = the 7)
-  const REEL_N = 5;
-  // (v249) the 7 comes up a little more often than the rest (28%, the others 18% each)
-  function spinReels() { const one = () => { const x = Math.random(); return x < 0.36 ? 0 : 1 + Math.min(3, Math.floor((x - 0.36) / 0.16)); }; return [one(), one(), one()]; } // (v253: the 7 36%, the others 16%)
+  // Victor's reels: three of six symbols - 0 the 7, 1 cherries, 2 a bell, 3 a star, 4 a diamond, 5 the WILD (v255)
+  const REEL_N = 6;
+  // (v255) the 7 32%, the WILD 8%, the others 15% each
+  function spinReels() { const one = () => { const x = Math.random(); return x < 0.32 ? 0 : x < 0.40 ? 5 : 1 + Math.min(3, Math.floor((x - 0.40) / 0.15)); }; return [one(), one(), one()]; }
   // a stroke's timing, after Jehan's domain or Victor's reels have had their say: [quality, timing error, reels]
-  // (v247) Victor's Jackpot, reworked - every three of a kind does its own thing (v249: all of it stronger):
-  //   7 7 7  JACKPOT       MEGA PERFECT, and a golden ball 35% quicker
-  //   cherries CHERRY BOMB MEGA PERFECT, 20% quicker
-  //   bells  RING THE BELL ULTRA PERFECT, and his stamina back to full
-  //   stars  LUCKY STREAK  ULTRA PERFECT, and his next 5 shots never worse than PERFECT
-  //   diamonds DIAMOND     ULTRA PERFECT, and +30 to every rating for his next 8 shots
-  //   a pair: one step better (never worse than PERFECT), 6% quicker.  No match: a lucky coin - the 3rd makes the next spin a JACKPOT
-  //   (v253: all of it much stronger - see the numbers below: (v254: back to 120 at everything), every triple MEGA, a pair ULTRA+, never worse than PERFECT, 2 coins)
-  //   reels sent on: [a, b, c, coins after this spin]
+  // (v247 → v255) Victor's Jackpot - what each spin pays (a WILD joins whichever symbol makes the best line):
+  //   WILD WILD WILD  WILD JACKPOT  MEGA PERFECT, a golden ball 60% quicker, full stamina, and the next spin is a JACKPOT too
+  //   7 7 7           JACKPOT       MEGA PERFECT, a golden ball 50% quicker
+  //   cherries        CHERRY BOMB   MEGA PERFECT, 30% quicker
+  //   bells           RING THE BELL MEGA PERFECT, full stamina, 15% quicker
+  //   stars           LUCKY STREAK  MEGA PERFECT, and his next 8 shots ULTRA or better
+  //   diamonds        DIAMOND       MEGA PERFECT, and +40 to everything for 10 shots
+  //   7 + star + diamond  HIGH ROLLER  MEGA PERFECT, and 10% of the other side's stamina gone
+  //   three in a row (7-cherry-bell, cherry-bell-star, bell-star-diamond)  STRAIGHT  ULTRA PERFECT, and his next shot a MEGA PERFECT
+  //   two 7s          DOUBLE DOWN   MEGA PERFECT, 20% quicker
+  //   any other pair  PAIR          ULTRA PERFECT or better, 12% quicker
+  //   no match        a lucky coin (the 2nd makes the next spin a JACKPOT), and never worse than GOOD
+  //   reels sent on: [a, b, c, coins after this spin, what it paid, the symbol]
   function powerQ(h, q, e, w0) {
     if (!h.powered || !isMe(h)) return [q, e, null];
-    const key = h.prof.key, worse = q === 'good' || q === 'ok' || q === 'bad', sg = Math.sign(e || 1), atLeast = () => worse ? ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0)] : [q, e];
+    const key = h.prof.key, worse = q === 'good' || q === 'ok' || q === 'bad', sg = Math.sign(e || 1);
     if (key === 'jehan' && worse) return ['perfect', sg * Math.min(Math.abs(e), 0.6 * w0), null];
     if (key !== 'victor') return [q, e, null];
-    let r = spinReels(); if ((h.vicCoins || 0) >= 2) { r = [0, 0, 0]; h.vicCoins = 0; } // (v253: 2 lucky coins, was 3)
-    const tri = r[0] === r[1] && r[1] === r[2], pair = !tri && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]), streak = (h.vicStreak || 0) > 0;
-    if (streak) h.vicStreak--;
-    if (h.vicDia > 0) h.vicDia--;
-    let out;
-    if (tri) { const sy = r[0];
-      // (v253) every three of a kind is a MEGA PERFECT now, each with its own extra
-      out = ['mega', 0]; if (sy === 0) h.vicSp = 1.5; else if (sy === 1) h.vicSp = 1.3; else if (sy === 2) { h.stamina = 1; h.vicSp = 1.15; } else if (sy === 3) h.vicStreak = 8; else h.vicDia = 10; }
-    else if (pair) { h.vicSp = 1.12; out = q === 'mega' ? [q, e] : ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)]; } // (v253: a pair is ULTRA PERFECT or better, 12% quicker)
-    else { h.vicCoins = Math.min(2, (h.vicCoins || 0) + 1); out = streak ? (q === 'mega' ? [q, e] : ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)]) : atLeast(); } // (v253: never worse than PERFECT; on a LUCKY STREAK, ULTRA)
-    return [out[0], out[1], [r[0], r[1], r[2], h.vicCoins || 0]];
+    let r = spinReels(); if ((h.vicCoins || 0) >= 2) { r = [0, 0, 0]; h.vicCoins = 0; }
+    const ultra = () => q === 'mega' ? [q, e] : ['ultra', sg * Math.min(Math.abs(e), 0.15 * w0)], floorGood = () => q === 'ok' || q === 'bad' ? ['good', sg * Math.min(Math.abs(e), 1.6 * w0)] : [q, e];
+    const streak = (h.vicStreak || 0) > 0, megaNext = !!h.vicMega; if (streak) h.vicStreak--; if (h.vicDia > 0) h.vicDia--; h.vicMega = 0;
+    // the WILD: whichever symbol makes the best line (a pair it can finish first, then 7, diamond, star, cherries, bell)
+    const nw = r.filter(x => x === 5).length, base = r.filter(x => x !== 5);
+    let eff = r; if (nw && nw < 3) { let best = base.find((x, i) => base.indexOf(x) !== i); if (best === undefined) best = [0, 4, 3, 1, 2].find(p => base.includes(p)); eff = r.map(x => x === 5 ? best : x); }
+    const tri = nw === 3 || (eff[0] === eff[1] && eff[1] === eff[2]), ds = [...new Set(eff)].sort((a, b) => a - b), pairSym = !tri ? eff.find((x, i) => eff.indexOf(x) !== i) : undefined;
+    let out, code, sym = -1;
+    if (nw === 3) { code = 'wild'; out = ['mega', 0]; h.vicSp = 1.6; h.stamina = 1; h.vicCoins = 2; }
+    else if (tri) { sym = eff[0]; code = sym === 0 ? 'jack' : 'tri'; out = ['mega', 0]; if (sym === 0) h.vicSp = 1.5; else if (sym === 1) h.vicSp = 1.3; else if (sym === 2) { h.stamina = 1; h.vicSp = 1.15; } else if (sym === 3) h.vicStreak = 8; else h.vicDia = 10; }
+    else if (ds.length === 3 && ds[0] === 0 && ds[1] === 3 && ds[2] === 4) { code = 'high'; out = ['mega', 0]; for (const o of P) if (o.team !== h.team) o.stamina = Math.max(0, o.stamina - 0.1); }
+    else if (ds.length === 3 && ds[1] === ds[0] + 1 && ds[2] === ds[1] + 1) { code = 'straight'; out = ultra(); h.vicMega = 1; }
+    else if (pairSym === 0) { code = 'dd'; out = ['mega', 0]; h.vicSp = 1.2; }
+    else if (pairSym !== undefined) { code = 'pair'; h.vicSp = 1.12; out = ultra(); }
+    else { code = 'none'; h.vicCoins = Math.min(2, (h.vicCoins || 0) + 1); out = streak ? ultra() : floorGood(); }
+    if (megaNext && out[0] !== 'mega') out = ['mega', 0]; // (the STRAIGHT's promise)
+    return [out[0], out[1], [r[0], r[1], r[2], h.vicCoins || 0, code, sym]];
   }
   function summon() {
     if (!S.summonReady || S.summoned || !summonOk()) return false;
@@ -1790,7 +1800,7 @@ function createSim(H, cfg) {
     edwin: { name: 'Shadow Titan', desc: 'At 80% stamina he summons the Shadow Titan, a giant of smoke and fire that stands beside him for the rest of the match: his eyes turn red and he plays at 155 at everything (movement 110).' },
     sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
     jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second of the rally.' },
-    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 130 at everything, and every shot spins three reels (7s come up most) - and is never worse than PERFECT. Every three of a kind is a MEGA PERFECT: 777 with a golden ball 50% quicker, cherries 30% quicker, bells with full stamina, stars with his next 8 shots ULTRA or better, diamonds with +40 to everything for 10 shots. A pair is ULTRA PERFECT or better and 12% quicker. No match: a lucky coin - the 2nd makes the next spin a JACKPOT.' },
+    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 130 at everything, and every shot spins three reels - and is never worse than GOOD. Every three of a kind is a MEGA PERFECT: 777 with a golden ball 50% quicker, cherries 30% quicker, bells with full stamina, stars with his next 8 shots ULTRA or better, diamonds with +40 to everything for 10 shots. The WILD joins any line; three WILDs: a WILD JACKPOT (golden ball 60% quicker, full stamina, and the next spin is a JACKPOT too). 7 + star + diamond: HIGH ROLLER (MEGA, and 10% of their stamina gone). Three in a row: STRAIGHT (ULTRA, and his next shot MEGA). Two 7s: DOUBLE DOWN (MEGA, 20% quicker). Any other pair: ULTRA or better, 12% quicker. No match: a lucky coin - the 2nd makes the next spin a JACKPOT.' },
     emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 6% of the other player’s stamina and gives him 4%; a GOOD steals 3% and gives him 2%; an EARLY or LATE steals 1.5% and gives him 1%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
     saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 85 at everything - for the rest of the match: 2 v 1.' },
     med: { name: 'Deep wall', desc: 'From 2 m or more behind the baseline his forehand and backhand both play at 118, and his returns of serve are never worse than GOOD.' },
@@ -3525,7 +3535,7 @@ function createSim(H, cfg) {
     P.length = 0; for (const a of (DBL() ? P4 : P4.slice(0, 2))) P.push(a);
     S.summoned = false; S.summonReady = false; P4[2].summoned = false; P4[2].summonT = 0; // (v233)
     S.warden = false; for (const a of P4) a.warden = false; // (v242)
-    S.domain = null; S.rally.t0 = undefined; for (const a of P4) { a.powered = false; a.pwN = 0; a.pwT = 0; a.vicCoins = 0; a.vicStreak = 0; a.vicDia = 0; a.vicSp = 0; a.emOD = 0; } // (v246; v247: Victor's coins, streak, diamonds; v251: Emerson's overdrive)
+    S.domain = null; S.rally.t0 = undefined; for (const a of P4) { a.powered = false; a.pwN = 0; a.pwT = 0; a.vicCoins = 0; a.vicStreak = 0; a.vicDia = 0; a.vicSp = 0; a.vicMega = 0; a.emOD = 0; } // (v246; v247: Victor's coins, streak, diamonds; v251: Emerson's overdrive)
     P[0].prof = PROFILES[cfg.player] || PROFILES.fed; P[0].hand = P[0].prof.hand;
     for (let i = 1; i < P.length; i++) P[i].ai = !remote(P[i]);
     S.hold = null; S.input2.x = S.input2.z = S.aim2.x = S.aim2.z = 0; S.inN = {}; S.aimN = {}; S.remMoves = {}; S.netHoldN = {}; S.lsN = {};
@@ -3588,7 +3598,7 @@ function createSim(H, cfg) {
     dryStrike(i, b0, t) {
       const h = P[i], st = S.stats[h.team];
       const kb = Object.assign({}, ball), kt = S.t, kr = Object.assign({}, S.rally), kst = Object.assign({}, st), kS = { slowT: S.slowT, lastServeKmh: S.lastServeKmh };
-      const HK = ['stamina', 'pending', 'charging', 'awaitPress', 'megaArmed', 'megaSpent', 'alcN', 'prevF', 'lastAttack', 'hop', 'lastStat', 'powered', 'prof', 'pwN', 'pwT', 'warden', 'vicCoins', 'vicStreak', 'vicDia', 'vicSp', 'emOD'], kh = {}; for (const k of HK) kh[k] = h[k]; // (v246: and the custom players' powers - switched on for real when the strike is)
+      const HK = ['stamina', 'pending', 'charging', 'awaitPress', 'megaArmed', 'megaSpent', 'alcN', 'prevF', 'lastAttack', 'hop', 'lastStat', 'powered', 'prof', 'pwN', 'pwT', 'warden', 'vicCoins', 'vicStreak', 'vicDia', 'vicSp', 'vicMega', 'emOD'], kh = {}; for (const k of HK) kh[k] = h[k]; // (v246: and the custom players' powers - switched on for real when the strike is)
       const kDom = S.domain, kWar = S.warden;
       const ka = Object.assign({}, h.anim), ko = P.filter(o => o !== h).map(o => ({ o, plan: o.plan, planT: o.planT, hop: o.hop, prevF: o.prevF }));
       const kH = {}; for (const k in H) if (typeof H[k] === 'function') { kH[k] = H[k]; H[k] = () => {}; }
@@ -4051,20 +4061,23 @@ function hitSoundOf(info) {
 let callTimer = 0, toastTimer = 0, qualTimer = 0, roTimer = 0;
 // (v246) Victor's reels: three little windows spin and land, a beat apart, then say what it was worth
 // (v247) every three of a kind has its own name and power; a row of lucky coins fills on every miss
-const REEL_SYM = ['7', '🍒', '🔔', '★', '♦'], REEL_WIN = ['JACKPOT · MEGA · GOLDEN BALL', 'CHERRY BOMB · MEGA', 'RING THE BELL · MEGA · STAMINA FULL', 'LUCKY STREAK · MEGA · 8 ULTRA', 'DIAMOND · MEGA · +40 FOR 10 SHOTS'];
+const REEL_SYM = ['7', '🍒', '🔔', '★', '♦', '🃏'], REEL_WIN = ['JACKPOT · MEGA · GOLDEN BALL', 'CHERRY BOMB · MEGA', 'RING THE BELL · MEGA · STAMINA FULL', 'LUCKY STREAK · MEGA · 8 ULTRA', 'DIAMOND · MEGA · +40 FOR 10 SHOTS'];
 let reelT = null;
 function reelHud(r, who) {
   const el = $('reelHud'); if (!el) return; clearTimeout(reelT); const cells = el.querySelectorAll('i'), lab = el.querySelector('b'), coins = el.querySelector('.rcoins');
   if (!r) { el.classList.remove('on', 'win', 'jack', 'tri'); goldBall(false); return; }
-  const tri = r[0] === r[1] && r[1] === r[2], pair = !tri && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]), nc = r[3] || 0;
+  const code = r[4] || 'none', nc = r[3] || 0; // (v255: what the spin paid comes with it - the WILD, HIGH ROLLER, STRAIGHT, DOUBLE DOWN...)
+  { const bd = $('board'), rc = bd && bd.getBoundingClientRect(), pr = el.offsetParent && el.offsetParent.getBoundingClientRect(); if (rc && rc.height) { el.style.left = Math.round(rc.left - (pr ? pr.left : 0)) + 'px'; el.style.top = Math.round(rc.bottom - (pr ? pr.top : 0) + 6) + 'px'; } } // (v255: tucked just under the scoreboard)
   el.classList.remove('win', 'jack', 'tri'); el.classList.add('on'); lab.textContent = (who === 1 ? 'THEIR SPIN' : 'SPIN') + '…';
   if (coins) coins.innerHTML = [0, 1].map(k => `<s class="${k < nc ? 'on' : ''}"></s>`).join('');
-  cells.forEach(c => { c.classList.add('spin'); c.textContent = REEL_SYM[Math.floor(Math.random() * 5)]; });
+  cells.forEach(c => { c.classList.add('spin'); c.textContent = REEL_SYM[Math.floor(Math.random() * 6)]; });
+  const txt = { wild: 'WILD JACKPOT · MEGA · NEXT SPIN JACKPOT', jack: REEL_WIN[0], tri: REEL_WIN[r[5]] || 'THREE OF A KIND', high: 'HIGH ROLLER · MEGA · −10% THEIR STAMINA', straight: 'STRAIGHT · ULTRA · NEXT SHOT MEGA', dd: 'DOUBLE DOWN · MEGA · 20% QUICKER', pair: 'PAIR · ULTRA+' }[code];
   let k = 0; const land = () => { const c = cells[k]; c.classList.remove('spin'); c.textContent = REEL_SYM[r[k]]; c.style.color = r[k] === 0 ? '#e0141c' : r[k] === 3 ? '#e0a000' : r[k] === 4 ? '#1690c8' : ''; try { CUTSYN.tick(1.2); } catch (e) {} k++;
     if (k < 3) reelT = setTimeout(land, 110); else {
-      lab.textContent = tri ? REEL_WIN[r[0]] : pair ? 'PAIR · ULTRA+' : nc >= 2 ? 'NEXT SPIN: JACKPOT!' : `NO MATCH · LUCKY COIN ${nc}/2`;
-      if (tri || pair) el.classList.add(tri ? (r[0] === 0 ? 'jack' : 'tri') : 'win'); if (tri) try { CUTSYN.ding(r[0] === 0 ? 1.5 : 1.25); if (r[0] === 0) CUTSYN.coins(8); } catch (e) {}
-      reelT = setTimeout(() => el.classList.remove('on'), tri ? 1700 : 1100); } };
+      lab.textContent = txt || (nc >= 2 ? 'NEXT SPIN: JACKPOT!' : `NO MATCH · LUCKY COIN ${nc}/2`);
+      const big = code === 'wild' || code === 'jack', mid = code === 'tri' || code === 'high';
+      if (txt) el.classList.add(big ? 'jack' : mid ? 'tri' : 'win'); if (big || mid) try { CUTSYN.ding(big ? 1.5 : 1.25); if (big) CUTSYN.coins(8); } catch (e) {}
+      reelT = setTimeout(() => el.classList.remove('on'), big || mid ? 1700 : 1100); } };
   reelT = setTimeout(land, 160);
 }
 // the JACKPOT's golden ball: the match ball turns gold until the next shot
@@ -5934,7 +5947,7 @@ const CUTV = (() => {
   const wheelR = t => t < 11.65 ? 0 : t < 31.2 ? 7.2 * (1 - Math.pow(1 - _cseg(t, 11.65, 12.7), 3)) : 7.2 * (1 - _cseg(t, 31.2, 32.2));
   const spec = {
     D: 33.0, name: 'VICTOR', theme: 'gold', low: true, rimCol: 0xffc84a, nightCol: 0x07050a, rimK: 4,
-    title: '<small>Victor hits the</small><b>JACKPOT</b><i>130 at everything · every shot spins the reels · every three of a kind is a MEGA PERFECT · 2 lucky coins = JACKPOT</i>',
+    title: '<small>Victor hits the</small><b>JACKPOT</b><i>130 at everything · every shot spins the reels, never worse than GOOD · WILDS, HIGH ROLLER, STRAIGHTS, DOUBLE DOWN · 2 lucky coins = JACKPOT</i>',
     B: [2.6, 4.6, 5.4, 7.6, 10.4, 11.6, 15.0, 17.4, 20.2, 23.2, 24.2, 27.0, 30.6], titleAt: [28.8, 31.0], quietCuts: [4, 6, 7, 11],
     subs: [['victor', 0.5, 2.4], ['the house always wins', 12.2, 14.6]],
     lines: [['Let’s see how lucky I am.', 5.8, 7.5, 'VICTOR', 24], ['All in.', 15.3, 16.6, 'VICTOR', 10], ['Come on, come on...', 20.4, 22.2, 'VICTOR', 14]],
@@ -6804,7 +6817,7 @@ const H = {
   },
   strike(idx, info, bD) {
     if (info && info.emer) emerFx(idx, info.emer, info.emk || 1); // (v251: Emerson's Knockout - the steal, and OVERDRIVE)
-    goldBall(false); if (info && Array.isArray(info.reel)) { reelHud(info.reel, idx); if (info.reel[0] === 0 && info.reel[1] === 0 && info.reel[2] === 0) goldBall(true); } // (v246: Victor's reels; v247: the JACKPOT's golden ball)
+    goldBall(false); if (info && Array.isArray(info.reel)) { reelHud(info.reel, idx); if (info.reel[4] === 'jack' || info.reel[4] === 'wild') goldBall(true); } // (v246: Victor's reels; v247: the JACKPOT's golden ball)
     if (idx === 0 && NET.live && NET.role === 'guest') NET.cap = info; // (our own strike, made on this screen: sent to the host)
     // (v169) online host: the friend's strike comes into our game as soon as it arrives, but the ball we draw is a
     // moment behind it - the hit is seen and heard when that ball gets to their racket (it used to be up to a fifth of
@@ -14066,7 +14079,7 @@ const PLAYER_INFO = {
   edwin: { tag: 'Right-handed · two-handed backhand', sig: 'A huge forehand (130) and a strong backhand (120); serve and volley 100, everything else 95. At 80% stamina he summons the Shadow Titan (a cutscene - H skips it): a giant of smoke and fire stands beside him, his eyes turn red, and he plays at 155 at everything (movement 110) for the rest of the match. Online it switches on without the cutscene.' },
   sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
   jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second the rally lasts.' },
-  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 130 at everything, shades on, and every shot spins three reels - never worse than PERFECT. Every three of a kind is a MEGA PERFECT with its own extra: 777 a golden ball 50% quicker, cherries 30% quicker, bells full stamina, stars 8 shots ULTRA+, diamonds +40 to everything for 10 shots. A pair is ULTRA+ and quicker; no match earns a lucky coin, and 2 coins make the next spin a JACKPOT.' },
+  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 130 at everything, shades on, and every shot spins three reels and is never worse than GOOD. Three of a kind is a MEGA PERFECT with its own extra (777 a golden ball, cherries pace, bells full stamina, stars 8 ULTRA shots, diamonds +40 for 10 shots). The WILD joins any line - three of them is a WILD JACKPOT. HIGH ROLLER (7, star, diamond) drains their stamina, a STRAIGHT makes his next shot MEGA, DOUBLE DOWN (two 7s) is MEGA, any other pair ULTRA. No match earns a lucky coin; 2 coins make the next spin a JACKPOT.' },
   emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 6% of the other player’s stamina and gives him 4% (a GOOD half that, an EARLY or LATE a quarter); above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
   cus: { tag: 'Your player · right-handed · two-handed backhand', sig: 'Build your own: drag each rating anywhere from 0 to 250 (most tour players sit between 65 and 130). No special ability.' },
   kyr: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (110): a low, quick toss struck on the way up (release a touch earlier). Whippy forehand, great hands, slow feet.' },
@@ -14797,7 +14810,7 @@ function showEnd(w) {
 // The two games talk directly (WebRTC, through PeerJS; its free public server only introduces them). Each side keeps
 // one small "this is my current state" object and sends the whole of it every time, so a lost or late message is
 // simply replaced by the next one.
-const NET_V = 9, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
+const NET_V = 10, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
 const NET_SITE = 'https://night-session2.netlify.app/'; // (v250: the game's website moved to Netlify)
 // the connection, on the scoreboard: the round trip to your friend and whether it's direct or through the relay
 let netPingT = 0;
