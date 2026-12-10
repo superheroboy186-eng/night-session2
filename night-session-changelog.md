@@ -2,6 +2,11 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v254 — Victor toned down
+- After his Jackpot cutscene Victor now plays at **120 at everything** (v253 had 140, movement 130). Movement is 120 too.
+- The rest of his Jackpot is unchanged: never worse than PERFECT, every three of a kind a MEGA PERFECT with its extra, a pair ULTRA+, and 2 lucky coins for a jackpot. Diamonds still add +40 for 10 shots.
+- Online matches need v254 on both screens.
+
 ## v253 — Big ability changes, a cleaner fight for Emerson, and the menu fixed after custom matches
 **Abilities:**
 - **Victor (Jackpot), much stronger:**
