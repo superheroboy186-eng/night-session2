@@ -2,6 +2,12 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v260 — Emerson: PERFECT steals 8%
+- **PERFECT** (or better): steals **8%** of the opponent's stamina (v259: 7%) and still gives Emerson **4.5%**.
+- **GOOD** (half of a perfect): steals **4%**, gives **2.25%**.
+- **EARLY / LATE** (half of a good): steals **2%**, gives **1.125%**.
+- Descriptions updated. Online version bumped (NET_V 12), so everyone in an online match needs v260.
+
 ## v259 — Emerson buff: bigger stamina steals
 - **PERFECT** (or better): steals **7%** of the opponent's stamina (was 6%) and gives Emerson **4.5%** (was 4%).
 - **GOOD** (half of a perfect): steals **3.5%** (was 3%), gives **2.25%** (was 2%).
