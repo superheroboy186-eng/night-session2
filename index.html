@@ -1369,7 +1369,7 @@ function createSim(H, cfg) {
   function power(h) {
     const key = h.prof.key; h.powered = true; h.pwT = S.t; h.pwN = 0;
     if (key === 'jehan') { h.prof = Object.assign({}, h.prof, { serve: 120, fh: 160, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); S.domain = { team: h.team, idx: h.idx }; }
-    if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 120, fh: 120, bh: 120, net: 120, speed: 120, slice: 120, drop: 120 }); // (v254: 120 at everything - v253's 140 / movement 130 was too much)
+    if (key === 'victor') h.prof = Object.assign({}, h.prof, { serve: 130, fh: 130, bh: 130, net: 130, speed: 130, slice: 130, drop: 130 }); // (v255: 130 at everything, movement too)
     if (key === 'sungye') h.prof = Object.assign({}, h.prof, { serve: 110, fh: 110, bh: 110, net: 110, speed: 120, slice: 110, drop: 110 }); // (v253: 110 at everything, movement 120)
     if (key === 'emerson') h.emOD = 0; // (v251: Knockout - his ratings follow his stamina; see statFor)
     H.power && H.power(h, key, !!cfg.net);
@@ -1790,7 +1790,7 @@ function createSim(H, cfg) {
     edwin: { name: 'Shadow Titan', desc: 'At 80% stamina he summons the Shadow Titan, a giant of smoke and fire that stands beside him for the rest of the match: his eyes turn red and he plays at 155 at everything (movement 110).' },
     sungye: { name: 'Breaking Point', desc: 'At 80% stamina he snaps (a cutscene): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
     jehan: { name: 'Endless Court', desc: 'At 80% stamina he opens his domain (a cutscene): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second of the rally.' },
-    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 120 at everything, and every shot spins three reels (7s come up most) - and is never worse than PERFECT. Every three of a kind is a MEGA PERFECT: 777 with a golden ball 50% quicker, cherries 30% quicker, bells with full stamina, stars with his next 8 shots ULTRA or better, diamonds with +40 to everything for 10 shots. A pair is ULTRA PERFECT or better and 12% quicker. No match: a lucky coin - the 2nd makes the next spin a JACKPOT.' },
+    victor: { name: 'Jackpot', desc: 'At 80% stamina he hits the jackpot (a cutscene): 130 at everything, and every shot spins three reels (7s come up most) - and is never worse than PERFECT. Every three of a kind is a MEGA PERFECT: 777 with a golden ball 50% quicker, cherries 30% quicker, bells with full stamina, stars with his next 8 shots ULTRA or better, diamonds with +40 to everything for 10 shots. A pair is ULTRA PERFECT or better and 12% quicker. No match: a lucky coin - the 2nd makes the next spin a JACKPOT.' },
     emerson: { name: 'Knockout', desc: 'At 80% stamina he comes out swinging (a cutscene). Every PERFECT he hits (or better) steals 6% of the other player’s stamina and gives him 4%; a GOOD steals 3% and gives him 2%; an EARLY or LATE steals 1.5% and gives him 1%. Above 70% stamina he plays at 140 (movement 120). A MEGA PERFECT sets off OVERDRIVE for 6 seconds: 155 at everything, movement 130.' },
     saayan: { name: 'Summon Ansh', desc: 'When he drops to 90% stamina, Ansh is summoned onto his side as a CPU partner - 85 at everything - for the rest of the match: 2 v 1.' },
     med: { name: 'Deep wall', desc: 'From 2 m or more behind the baseline his forehand and backhand both play at 118, and his returns of serve are never worse than GOOD.' },
@@ -5934,7 +5934,7 @@ const CUTV = (() => {
   const wheelR = t => t < 11.65 ? 0 : t < 31.2 ? 7.2 * (1 - Math.pow(1 - _cseg(t, 11.65, 12.7), 3)) : 7.2 * (1 - _cseg(t, 31.2, 32.2));
   const spec = {
     D: 33.0, name: 'VICTOR', theme: 'gold', low: true, rimCol: 0xffc84a, nightCol: 0x07050a, rimK: 4,
-    title: '<small>Victor hits the</small><b>JACKPOT</b><i>120 at everything · every shot spins the reels · every three of a kind is a MEGA PERFECT · 2 lucky coins = JACKPOT</i>',
+    title: '<small>Victor hits the</small><b>JACKPOT</b><i>130 at everything · every shot spins the reels · every three of a kind is a MEGA PERFECT · 2 lucky coins = JACKPOT</i>',
     B: [2.6, 4.6, 5.4, 7.6, 10.4, 11.6, 15.0, 17.4, 20.2, 23.2, 24.2, 27.0, 30.6], titleAt: [28.8, 31.0], quietCuts: [4, 6, 7, 11],
     subs: [['victor', 0.5, 2.4], ['the house always wins', 12.2, 14.6]],
     lines: [['Let’s see how lucky I am.', 5.8, 7.5, 'VICTOR', 24], ['All in.', 15.3, 16.6, 'VICTOR', 10], ['Come on, come on...', 20.4, 22.2, 'VICTOR', 14]],
@@ -6793,7 +6793,7 @@ const H = {
     if (!online && h.idx === 0 && CUTK[key] && !CUT.on) { warmEnd(); CUTK[key].start(h); return; }
     if (online && NET.live && !NET.dbl && CUTK[key]) { netCutPower(h.idx, key); return; } // (v247: online the cutscene plays on both screens, at the next break)
     powerFx(h.idx, key);
-    const ab = sim.ABILITY[key]; if (key !== 'emerson') callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'sungye' ? '110 · movement 120 · +6 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '120 at everything · every shot spins the reels'}`, 'good', 2200);
+    const ab = sim.ABILITY[key]; if (key !== 'emerson') callout(ab ? ab.name.toUpperCase() : 'POWER', `${h.prof.name} · ${key === 'sungye' ? '110 · movement 120 · +6 every hit' : key === 'jehan' ? 'forehand 160 · every shot PERFECT+ · the rally drains you' : '130 at everything · every shot spins the reels'}`, 'good', 2200);
     try { AU.whoosh(0); } catch (e) {}
   },
   board: () => renderBoard(),
@@ -14066,7 +14066,7 @@ const PLAYER_INFO = {
   edwin: { tag: 'Right-handed · two-handed backhand', sig: 'A huge forehand (130) and a strong backhand (120); serve and volley 100, everything else 95. At 80% stamina he summons the Shadow Titan (a cutscene - H skips it): a giant of smoke and fire stands beside him, his eyes turn red, and he plays at 155 at everything (movement 110) for the rest of the match. Online it switches on without the cutscene.' },
   sungye: { tag: 'Right-handed · two-handed backhand', sig: 'Forehand and backhand 110, everything else 90. At 80% stamina he snaps - Breaking Point (a cutscene - H skips it): 110 at everything, movement 120, a little more reach, and every rating but movement goes up 6 each time he hits the ball, up to 182.' },
   jehan: { tag: 'Right-handed · two-handed backhand', sig: '110 at everything. At 80% stamina he opens his domain - the Endless Court (a cutscene - H skips it): forehand 160, 120 at everything else, every shot PERFECT or better, and his opponent slows 1.2% for every second the rally lasts.' },
-  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 120 at everything, shades on, and every shot spins three reels - never worse than PERFECT. Every three of a kind is a MEGA PERFECT with its own extra: 777 a golden ball 50% quicker, cherries 30% quicker, bells full stamina, stars 8 shots ULTRA+, diamonds +40 to everything for 10 shots. A pair is ULTRA+ and quicker; no match earns a lucky coin, and 2 coins make the next spin a JACKPOT.' },
+  victor: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina he hits the Jackpot (a cutscene - H skips it): a casino rises out of the court, 130 at everything, shades on, and every shot spins three reels - never worse than PERFECT. Every three of a kind is a MEGA PERFECT with its own extra: 777 a golden ball 50% quicker, cherries 30% quicker, bells full stamina, stars 8 shots ULTRA+, diamonds +40 to everything for 10 shots. A pair is ULTRA+ and quicker; no match earns a lucky coin, and 2 coins make the next spin a JACKPOT.' },
   emerson: { tag: 'Right-handed · two-handed backhand', sig: '100 at everything. At 80% stamina: KNOCKOUT (a cutscene - H skips it). Every PERFECT or better steals 6% of the other player’s stamina and gives him 4% (a GOOD half that, an EARLY or LATE a quarter); above 70% stamina he plays at 140 (movement 120); a MEGA PERFECT sets off 6 seconds of OVERDRIVE - 155 at everything, movement 130.' },
   cus: { tag: 'Your player · right-handed · two-handed backhand', sig: 'Build your own: drag each rating anywhere from 0 to 250 (most tour players sit between 65 and 130). No special ability.' },
   kyr: { tag: 'Right-handed · two-handed backhand', sig: 'A huge serve (110): a low, quick toss struck on the way up (release a touch earlier). Whippy forehand, great hands, slow feet.' },
@@ -14797,7 +14797,7 @@ function showEnd(w) {
 // The two games talk directly (WebRTC, through PeerJS; its free public server only introduces them). Each side keeps
 // one small "this is my current state" object and sends the whole of it every time, so a lost or late message is
 // simply replaced by the next one.
-const NET_V = 8, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
+const NET_V = 9, NET_KEYS = { main: 1, slice: 1, flat: 1, lob: 1, drop: 1 };
 const NET_SITE = 'https://night-session2.netlify.app/'; // (v250: the game's website moved to Netlify)
 // the connection, on the scoreboard: the round trip to your friend and whether it's direct or through the relay
 let netPingT = 0;
