@@ -2,12 +2,6 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
-## v265 — Online: no more microphone question
-- **No prompt:** the game no longer asks to use the microphone when you Host, Join or Find a match, and it never switches the microphone on.
-  - It used to ask so the browser would share the device's Wi-Fi address, which helps a direct link on the same Wi-Fi.
-  - The game still tries a direct link as before. A browser that allowed the microphone before still shares the address without asking again.
-- The "Direct · same Wi-Fi" description no longer mentions the microphone.
-
 ## v264 — Online: same-Wi-Fi direct links found faster
 - **Faster tries:** on the same Wi-Fi the first four tries at a direct link now get 4.5 s each, and the next starts straight away (v263: 7 s each, then a 2–4 s gap). Inside one Wi-Fi a direct link comes up in a second or two when the network allows it, so a try that hasn't linked by then won't, and a fresh one often does.
 - **Clearer scoreboard:** while a direct link is being set up it says "Relay · linking direct…", then "Direct" once it's up.
