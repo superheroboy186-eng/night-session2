@@ -2,6 +2,12 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v264 — Online: same-Wi-Fi direct links found faster
+- **Faster tries:** on the same Wi-Fi the first four tries at a direct link now get 4.5 s each, and the next starts straight away (v263: 7 s each, then a 2–4 s gap). Inside one Wi-Fi a direct link comes up in a second or two when the network allows it, so a try that hasn't linked by then won't, and a fresh one often does.
+- **Clearer scoreboard:** while a direct link is being set up it says "Relay · linking direct…", then "Direct" once it's up.
+- **Every mode:** works the same for 1v1, random matches and online doubles. Each friend's game links to the host's.
+- No change to how the games talk to each other: v262–v264 can still play each other.
+
 ## v263 — Online: less waiting for a direct link on the same Wi-Fi
 - **Starts sooner:** before a match, the host now waits at most 3.5 s for a direct link (it was 9 s on "Direct · same Wi-Fi"), and then starts on the relay. The direct link keeps being set up in the background and takes over as soon as it's up.
 - **Remembers your network:** each device remembers, per network, whether a direct link worked there (it keeps only a hash of the network's internet address, never shown).

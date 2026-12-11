@@ -15158,7 +15158,8 @@ function netPingTick(now) {
   el.className = ms < 110 ? '' : ms < 220 ? 'mid' : 'bad';
   const rl = via === 'relay' || via === 'turn';
   // (v181: "TURN" when the link goes through a TURN relay server - the message relay carries the match alongside it)
-  el.innerHTML = '<i></i>' + (via === 'turn' ? 'TURN · ' : rl ? 'Relay · ' : via === 'direct' ? 'Direct · ' : '') + ms + ' ms';
+  const lk = via === 'relay' && NET.R && NET.R.link && NET.R.link.linking && NET.R.link.linking(); // (v264)
+  el.innerHTML = '<i></i>' + (via === 'turn' ? 'TURN · ' : rl ? (lk ? 'Relay · linking direct… · ' : 'Relay · ') : via === 'direct' ? 'Direct · ' : '') + ms + ' ms';
   const cxm = NET.R ? netCxMode(NET.R) : 'net'; // (v193: what was picked on the Online screen - by either of you)
   el.title = (cxm === 'relay' && via === 'relay' ? 'Playing through a relay server, as picked on the Online screen.' : rl ? 'Your games couldn’t connect directly, so the match goes through a relay server: slower, and it can lag.' + (via === 'relay' ? ' The game keeps trying to connect directly.' : '') : via === 'direct' ? 'Your games are connected directly' : '') + (NET.cx ? '\n' + netCxLines().join('\n') : '');
   if (NET.cx && ms > 0) { const C = NET.cx; C.ping.push(ms); if (C.ping.length > 4000) C.ping.shift(); C.via[via || '-'] = (C.via[via || '-'] || 0) + 1; }
@@ -15549,8 +15550,10 @@ function netDualLink(code, role, R) {
     // (v193: tried again a few seconds later each time - at most 10 s apart, not 30: a match on the relay keeps looking)
     // (v263: on the same Wi-Fi a try gets 7 s, not 12, and the next comes 2-4 s later - a direct link inside one Wi-Fi is
     //  up in a second or two when it can be at all; on a network that has never given one, a try every 40 s or so)
-    { const bad = netMem() === 'bad', lan = cx() === 'lan';
-      rtcT = setTimeout(() => { if (!rtcLive()) { netIceNote('timeout'); rtcDrop(); rtcSoon(bad ? 30000 : lan ? Math.min(4000, 800 + 1200 * rtcTry) : Math.min(10000, 1500 + 2000 * rtcTry)); } }, lan && !bad ? 7000 : 12000); }
+    // (v264: quicker still on the same Wi-Fi - the first four tries get 4.5 s each, the next straight after: a try that
+    //  hasn't linked inside one Wi-Fi in 4.5 s won't, and a fresh one often does)
+    { const bad = netMem() === 'bad', lan = cx() === 'lan', early = lan && !bad && rtcTry <= 4;
+      rtcT = setTimeout(() => { if (!rtcLive()) { netIceNote('timeout'); rtcDrop(); rtcSoon(bad ? 30000 : early ? 400 : lan ? Math.min(4000, 800 + 1200 * rtcTry) : Math.min(10000, 1500 + 2000 * rtcTry)); } }, early ? 4500 : lan && !bad ? 7000 : 12000); }
   };
   const rtcSig = s => {
     if (!s || typeof s !== 'object' || R.closed || !RTC) return;
@@ -15638,6 +15641,7 @@ function netDualLink(code, role, R) {
     close: () => { clearTimeout(rtcT); clearInterval(turnIv); rtcDrop(); try { if (conn) conn.close(); } catch (e) {} try { if (peer) peer.destroy(); } catch (e) {} try { if (relay) relay.close(); } catch (e) {} },
     via: () => { const now = performance.now(), dir = cx() !== 'relay', d = dir && rtcLive() && now - dcIn < 1500, p = dir && p2pOpen && now - p2pIn < 1500; return d ? (turnD ? 'turn' : 'direct') : p ? (turnP ? 'turn' : 'direct') : relay && relay.up() ? 'relay' : 'none'; },
     turn: () => ({ d: turnD, p: turnP }),
+    linking: () => !!(RTC && pc && !rtcLive() && cx() !== 'relay' && netMem() !== 'bad'), // (v264: a direct link being set up right now)
     // (v193) a new try at a direct link at once - "Get a direct link": the friend's game starts it, the host asks for it
     retry: () => { if (R.closed || !RTC || rtcLive() || cx() === 'relay') return; if (role === 'guest') { rtcTry = 0; rtcSoon(30); } else rtcSend({ t: 'r', n: rtcN }); },
     // (v171: still on the relay, with a direct link being set up: worth a moment's wait before starting the match)
