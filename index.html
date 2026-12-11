@@ -15111,6 +15111,7 @@ const netMicCan = () => !!(window.isSecureContext && navigator.mediaDevices && n
 function netBoostStop() { clearTimeout(NETB.stopT); NETB.stopT = null; const st = NETB.stream; NETB.stream = null; if (st) { try { st.getTracks().forEach(t => t.stop()); } catch (e) {} } }
 // (asked as you press Host / Join / Find match: the browser's own question about the microphone comes with it)
 function netMicAsk() {
+  return; // (v265: never asked - players didn't want the microphone question. A browser that allowed it before still shares the address)
   if (NETB.granted || NETB.asked || !netMicCan()) return;
   NETB.asked = true;
   navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
@@ -15123,6 +15124,7 @@ function netMicAsk() {
 }
 // (Safari, Firefox: the mic on while a direct link is being tried, so the real address is shared - off once it's linked)
 function netMicHold(ms) {
+  return Promise.resolve(); // (v265: the microphone is never switched on)
   if (NET_CHROMIUM || !NETB.granted || !netMicCan()) return Promise.resolve();
   if (NETB.stream) { clearTimeout(NETB.stopT); NETB.stopT = setTimeout(netBoostStop, ms); return Promise.resolve(); }
   return navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { netBoostStop(); NETB.stream = st; NETB.stopT = setTimeout(netBoostStop, ms); }, () => {});
@@ -15131,7 +15133,7 @@ function netMicHold(ms) {
 try { if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then(pm => { const f = () => { NETB.granted = pm.state === 'granted'; }; f(); pm.onchange = f; }).catch(() => {}); } catch (e) {}
 // (the Online screen's choice, and what it means)
 const NET_CX_TXT = {
-  lan: '<b>Pick this when you’re both on the same Wi-Fi.</b> Your devices link straight to each other inside the Wi-Fi: the fastest, about 10–20 ms. Your browser asks to use the microphone: that’s only so it can share this device’s address on the Wi-Fi, and nothing is recorded. School Wi-Fi usually blocks this; a phone’s hotspot that you both join works instead.',
+  lan: '<b>Pick this when you’re both on the same Wi-Fi.</b> Your devices link straight to each other inside the Wi-Fi: the fastest, about 10–20 ms. School Wi-Fi usually blocks this; a phone’s hotspot that you both join works instead.',
   net: '<b>Pick this when you’re on different Wi-Fi</b> (each at home, say). Your devices link straight to each other over the internet, usually quicker than the relay. If they can’t, the match goes through the relay.',
   relay: '<b>Pick this if Direct won’t connect</b> (school and work Wi-Fi often blocks it). Everything goes through a server online: it always connects, but it’s laggier (often 100–250 ms). If either of you picks Relay, the match uses it.' };
 function netCxArrived() {
