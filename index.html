@@ -15075,6 +15075,18 @@ const netHostCx = () => (NET.mode !== 'random' && NET.role && NET.role !== 'host
 //  its address is, tells the other (presence `pip`), and if they match, that's the connection. (An IPv6 address is
 //  compared by its network part.)
 const NETPIP = { v: null, busy: false };
+// (v263) What happened on this network last time: a direct link, or the whole match on the relay (school Wi-Fi keeps
+//  devices on it from reaching each other). Kept on this device per network - a hash of its address on the internet,
+//  never shown - so a network that never gives a direct link doesn't keep you waiting for one before the match, and is
+//  asked for one less often during it (each try costs a moment of work, and a Chromebook can feel it); and a network
+//  that does gets a few seconds' patience so the match starts on the direct link
+const NETMEM_K = 'nsNetMem';
+const netMemKey = () => { const v = NETPIP.v; if (!v) return ''; let h = 5381; for (let i = 0; i < v.length; i++) h = ((h * 33) ^ v.charCodeAt(i)) >>> 0; return h.toString(36); };
+function netMem() { try { const k = netMemKey(); if (!k) return ''; const e = JSON.parse(localStorage.getItem(NETMEM_K) || '{}')[k]; if (!e) return ''; if (e.ok && e.ok >= (e.no || 0)) return 'good'; if (e.no && Date.now() - e.no < 14 * 864e5) return 'bad'; return ''; } catch (e) { return ''; } }
+function netMemSet(good) { try { const k = netMemKey(); if (!k) return; const M = JSON.parse(localStorage.getItem(NETMEM_K) || '{}'), e = M[k] || (M[k] = {}); e[good ? 'ok' : 'no'] = Date.now();
+  const ks = Object.keys(M); if (ks.length > 24) { ks.sort((a, b) => Math.max(M[a].ok || 0, M[a].no || 0) - Math.max(M[b].ok || 0, M[b].no || 0)); delete M[ks[0]]; } localStorage.setItem(NETMEM_K, JSON.stringify(M)); } catch (e) {} }
+// (how long the host holds the start for a direct link being set up: none on a network that has never given one)
+const netDirectWait = R => { const m = netMem(), lan = netCxMode(R) === 'lan'; return m === 'bad' ? 0 : m === 'good' ? (lan ? 6000 : 4200) : (lan ? 3500 : 3000); };
 window.__nightPip = NETPIP; // (for testing)
 const netPipKey = a => a.includes(':') ? a.split(':').slice(0, 4).join(':').toLowerCase() : a;
 function netPipShare() { if (!NETPIP.v) return; try { if (NET.R) NET.R.presence({ pip: NETPIP.v }); for (const k in (NET.RX || {})) { const X = NET.RX[k]; if (X && X.presence) X.presence({ pip: NETPIP.v }); } } catch (e) {} }
@@ -15161,6 +15173,8 @@ function netPingTick(now) {
   //  nearly always keeps devices on it from reaching each other, so two players side by side there play through a
   //  server across the country. Once a page, at a quiet moment between points
   if (via === 'relay' && NET.live) { NET.relayT = NET.relayT || now; } else NET.relayT = 0;
+  { const R = NET.R; if (R && via === 'direct' && !R.memOk) { R.memOk = 1; netMemSet(true); } // (v263: this network gives a direct link)
+    else if (R && NET.relayT && now - NET.relayT > 30000 && cxm !== 'relay' && !R.memOk && !R.memNo) { R.memNo = 1; netMemSet(false); } } // (half a minute into the match on the relay: it doesn't)
   if (NET.relayT && now - NET.relayT > 15000 && !netPingTick.tipped && cxm !== 'relay' && sim && sim.S && (sim.S.phase === 'serveReady' || sim.S.phase === 'dead')) {
     netPingTick.tipped = true;
     toast(cxm === 'lan' ? 'Your devices couldn’t link directly, so this match goes through a relay server: that’s the lag. This Wi-Fi keeps devices from reaching each other (school Wi-Fi usually does). A phone’s hotspot that both of you join gets you a direct link.'
@@ -15516,7 +15530,7 @@ function netDualLink(code, role, R) {
     const c = new RTC(NET_ICE); pc = c; rtcN = n; rtcRemote = false;
     rtcPend = rtcEarly.filter(x => x.n === n).map(x => x.c); rtcEarly = rtcEarly.filter(x => x.n > n);
     c.onicecandidate = e => { if (pc === c && e.candidate) { netIceNote('l', e.candidate.candidate); rtcSend({ t: 'c', n, c: e.candidate.toJSON ? e.candidate.toJSON() : { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } }); } };
-    c.onconnectionstatechange = () => { if (pc === c && c.connectionState === 'failed') { dcOpen = false; turnD = null; netIceNote('failed'); rtcSoon(2500); } };
+    c.onconnectionstatechange = () => { if (pc === c && c.connectionState === 'failed') { dcOpen = false; turnD = null; netIceNote('failed'); rtcSoon(netMem() === 'bad' ? 30000 : 2500); } };
     return c;
   };
   const rtcFlush = c => { const q = rtcPend; rtcPend = []; for (const x of q) c.addIceCandidate(x).catch(() => {}); };
@@ -15533,7 +15547,10 @@ function netDualLink(code, role, R) {
       c.createOffer().then(o => c.setLocalDescription(o)).then(() => { if (pc === c) rtcSend({ t: 'o', n, d: rtcDesc(c.localDescription) }); }).catch(() => {});
     } catch (e) {}
     // (v193: tried again a few seconds later each time - at most 10 s apart, not 30: a match on the relay keeps looking)
-    rtcT = setTimeout(() => { if (!rtcLive()) { netIceNote('timeout'); rtcDrop(); rtcSoon(Math.min(10000, 1500 + 2000 * rtcTry)); } }, 12000);
+    // (v263: on the same Wi-Fi a try gets 7 s, not 12, and the next comes 2-4 s later - a direct link inside one Wi-Fi is
+    //  up in a second or two when it can be at all; on a network that has never given one, a try every 40 s or so)
+    { const bad = netMem() === 'bad', lan = cx() === 'lan';
+      rtcT = setTimeout(() => { if (!rtcLive()) { netIceNote('timeout'); rtcDrop(); rtcSoon(bad ? 30000 : lan ? Math.min(4000, 800 + 1200 * rtcTry) : Math.min(10000, 1500 + 2000 * rtcTry)); } }, lan && !bad ? 7000 : 12000); }
   };
   const rtcSig = s => {
     if (!s || typeof s !== 'object' || R.closed || !RTC) return;
@@ -15807,7 +15824,7 @@ function netPeers(ch, R = NET.R) {
     $('onWaitTxt').textContent = NET.mode === 'random' ? 'Opponent found! Starting…' : `${sim.PROFILES[NET.gpk].name} joined! Starting…`;
     // (v171: if a direct link is being set up, wait for it a moment - up to 3 s more - rather than start on the relay
     //  and change over during the first point)
-    const t0 = performance.now(), go = () => { NET.timer = null; if (NET.role !== 'host' || !netPeerOf() || NET.live) return; const L = NET.R && NET.R.link; if (L && L.trying && L.trying() && performance.now() - t0 < (netCxMode(NET.R) === 'lan' ? 9000 : 4200)) { NET.timer = setTimeout(go, 200); return; } startNetMatch(); }; // (v193: longer on the same Wi-Fi)
+    const t0 = performance.now(), go = () => { NET.timer = null; if (NET.role !== 'host' || !netPeerOf() || NET.live) return; const L = NET.R && NET.R.link; if (L && L.trying && L.trying() && performance.now() - t0 < netDirectWait(NET.R)) { NET.timer = setTimeout(go, 200); return; } startNetMatch(); }; // (v193: longer on the same Wi-Fi; v263: 3.5 s, not 9 - none on a network that never links directly, 6 s on one that does)
     NET.timer = setTimeout(go, 1200);
   }
   if (NET.role === 'guest' && pr.role === 'host') {

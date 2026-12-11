@@ -2,6 +2,15 @@
 
 Game: https://claude.ai/artifact/DoEPww8UGhFNTtjxJLd8Q2 · Website (online play): https://night-session2.netlify.app/ · Old versions archive: https://claude.ai/artifact/YbzdonpCqyYwxsQmNwPbdf · Source: github.com/superheroboy186-eng/night-session2
 
+## v263 — Online: less waiting for a direct link on the same Wi-Fi
+- **Starts sooner:** before a match, the host now waits at most 3.5 s for a direct link (it was 9 s on "Direct · same Wi-Fi"), and then starts on the relay. The direct link keeps being set up in the background and takes over as soon as it's up.
+- **Remembers your network:** each device remembers, per network, whether a direct link worked there (it keeps only a hash of the network's internet address, never shown).
+  - On a network where it worked: the host waits up to 6 s, so the match usually starts already direct.
+  - On a network where a whole match stayed on the relay (school Wi-Fi blocks devices from reaching each other): no wait at all.
+- **Retries faster on the same Wi-Fi:** each try at a direct link now gets 7 s (was 12 s), and the next comes 2–4 s later (was up to 10 s). Inside one Wi-Fi a direct link is up in a second or two when it's possible at all.
+- **Fewer pointless tries on a network that never links:** about one every 40 s instead of every ~20 s, so less background work during the match (helps on Chromebooks).
+- No change to how the games talk to each other: v262 and v263 can still play each other.
+
 ## v262 — Two new CPU levels: Beyond Insane and Max
 - **Beyond Insane**: quicker to the ball and to react than Insane, tighter timing, half Insane's unforced errors, handles more pace, attacks more, finds better passes and lobs. Its ratings are 120 (Insane 110), and it keeps more of its perfect strikes in.
 - **Max**: the best the CPU gets. Fastest to the ball, the quickest reactions, the tightest timing, almost no unforced errors, full power, and it reads every ball. Ratings 132.
